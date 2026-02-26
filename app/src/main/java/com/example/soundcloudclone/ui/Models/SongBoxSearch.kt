@@ -31,6 +31,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import coil3.compose.AsyncImage
 import com.example.soundcloudclone.AudioPlayer.AudioPlayer
 import com.example.soundcloudclone.ui.Models.AppBars.PlayingEqualizer
@@ -48,8 +51,10 @@ public fun SongBoxSearch(
     isLiked: Boolean
 ) {
 
-    val currentUrl by AudioPlayer.currentUrl.collectAsState()
-    val isPlayRequested by AudioPlayer.isPlayRequested.collectAsState()
+    val currentMediaItem by AudioPlayer.currentMediaItem.collectAsState()
+    val isPlaying by AudioPlayer.isPlaying.collectAsState()
+
+    val currentUrl = currentMediaItem?.localConfiguration?.uri?.toString()
     val isCurrentTrack = track_url == currentUrl
 
 
@@ -60,8 +65,19 @@ public fun SongBoxSearch(
             .clip(RoundedCornerShape(10.dp))
             .clickable {
                 onTrackSelected(songLabel, songWriter, track_id, isLiked, imageUrl, track_url)
-                if (track_url != null) {
-                    AudioPlayer.play(track_url)
+                if (track_url != null && imageUrl != null) {
+                    val mediaItem = MediaItem.Builder()
+                        .setUri(track_url)
+                        .setMediaMetadata(
+                            MediaMetadata.Builder()
+                                .setTitle(songLabel)
+                                .setArtist(songWriter)
+                                .setArtworkUri(imageUrl.toUri())
+                                .build()
+                        )
+                        .build()
+
+                    AudioPlayer.play(mediaItem)
                 }
             }
     ) {
@@ -85,7 +101,7 @@ public fun SongBoxSearch(
                         .padding(10.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    PlayingEqualizer(isPlaying = isPlayRequested)
+                    PlayingEqualizer(isPlaying = isCurrentTrack && isPlaying)
                 }
             }
         }

@@ -1,10 +1,15 @@
 package com.example.soundcloudclone.AudioPlayer
 
+import android.content.ComponentName
 import android.content.Context
+import android.net.Uri
 import android.util.Log
+import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -16,83 +21,85 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.core.net.toUri
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import kotlinx.coroutines.guava.await
+
 
 object AudioPlayer {
-    private var exoPlayer: ExoPlayer? = null
-    private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private var controller: MediaController? = null
 
     private val _progress = MutableStateFlow(0f)
     val progress: StateFlow<Float> = _progress
 
-    private val _isPlayRequested = MutableStateFlow(false) // то, что выбрал пользователь
-    val isPlayRequested: StateFlow<Boolean> = _isPlayRequested
+    private val _isPlaying = MutableStateFlow(false)
+    val isPlaying: StateFlow<Boolean> = _isPlaying
 
-    private val _currentUrl = MutableStateFlow<String?>(null)
-    val currentUrl: StateFlow<String?> = _currentUrl
-
-
-    private val _isActuallyPlaying = MutableStateFlow(false) // фактическое воспроизведение
-    val isActuallyPlaying: StateFlow<Boolean> = _isActuallyPlaying
+    private val _currentMediaItem = MutableStateFlow<MediaItem?>(null)
+    val currentMediaItem: StateFlow<MediaItem?> = _currentMediaItem
 
     private var progressJob: Job? = null
 
-    fun init(context: Context) {
-        if (exoPlayer == null) {
-            exoPlayer = ExoPlayer.Builder(context).build().also { player ->
-                player.addListener(object : Player.Listener {
-                    override fun onIsPlayingChanged(isPlayingNow: Boolean) {
-                        _isActuallyPlaying.value = isPlayingNow
-                        if (isPlayingNow) startProgressUpdates()
-                        else stopProgressUpdates()
-                    }
-                })
+    @OptIn(UnstableApi::class)
+    suspend fun init(context: Context) {
+
+        if (controller != null) return
+
+        val sessionToken = SessionToken(
+            context,
+            ComponentName(context, PlaybackService::class.java)
+        )
+
+        controller = MediaController.Builder(context, sessionToken)
+            .buildAsync()
+            .await()
+
+        controller?.addListener(object : Player.Listener {
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                _isPlaying.value = isPlaying
+
+                if (isPlaying) startProgressUpdates()
+                else stopProgressUpdates()
             }
-        }
-    }
 
-    fun play(url: String) {
-        _isPlayRequested.value = true
-        _currentUrl.value = url
-        coroutineScope.launch(Dispatchers.Main) {
-            exoPlayer?.apply {
-                setMediaItem(MediaItem.fromUri(url))
-                prepare()
-                play()
+            override fun onMediaItemTransition(
+                mediaItem: MediaItem?,
+                reason: Int
+            ) {
+                _currentMediaItem.value = mediaItem
             }
+        })
+    }
+
+    fun play(mediaItem: MediaItem) {
+        controller?.apply {
+            setMediaItem(mediaItem)
+            prepare()
+            play()
         }
     }
 
-    fun pause() {
-        _isPlayRequested.value = false
-        coroutineScope.launch(Dispatchers.Main) {
-            exoPlayer?.pause()
-        }
-    }
+    fun pause() = controller?.pause()
 
-    fun resume() {
-        _isPlayRequested.value = true
-        coroutineScope.launch(Dispatchers.Main) {
-            exoPlayer?.play()
-        }
-    }
-
-    fun release() {
-        _isPlayRequested.value = false
-        coroutineScope.cancel()
-        exoPlayer?.release()
-        exoPlayer = null
-    }
+    fun resume() = controller?.play()
 
     private fun startProgressUpdates() {
         if (progressJob?.isActive == true) return
-        progressJob = coroutineScope.launch(Dispatchers.Main) {
+
+        progressJob = CoroutineScope(Dispatchers.Main).launch {
             while (isActive) {
-                exoPlayer?.let { player ->
-                    val duration = player.duration.takeIf { it > 0 } ?: return@let
-                    val current = player.currentPosition
-                    _progress.emit(current.toFloat() / duration)
+                controller?.let { player ->
+                    val duration = player.duration
+                    if (duration > 0) {
+                        _progress.value =
+                            player.currentPosition.toFloat() / duration
+                    }
                 }
-                delay(500L)
+                delay(500)
             }
         }
     }
@@ -103,73 +110,104 @@ object AudioPlayer {
     }
 }
 
-
 //object AudioPlayer {
 //    private var exoPlayer: ExoPlayer? = null
-//    private val coroutineScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+//    private var mediaSession: MediaSession? = null
+//    private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 //
-//    private val _progress = MutableStateFlow(0f) // 0.0 .. 1.0
+//    private val _progress = MutableStateFlow(0f)
 //    val progress: StateFlow<Float> = _progress
 //
-//    private val _isPlaying = MutableStateFlow(false)
-//    val isPlaying: StateFlow<Boolean> = _isPlaying
+//    private val _isPlayRequested = MutableStateFlow(false) // то, что выбрал пользователь
+//    val isPlayRequested: StateFlow<Boolean> = _isPlayRequested
+//
+//    private val _currentUrl = MutableStateFlow<String?>(null)
+//    val currentUrl: StateFlow<String?> = _currentUrl
+//
+//
+//    private val _isActuallyPlaying = MutableStateFlow(false) // фактическое воспроизведение
+//    val isActuallyPlaying: StateFlow<Boolean> = _isActuallyPlaying
 //
 //    private var progressJob: Job? = null
 //
 //    fun init(context: Context) {
 //        if (exoPlayer == null) {
 //            exoPlayer = ExoPlayer.Builder(context).build().also { player ->
+//
+//                mediaSession = MediaSession.Builder(context, player).build()
+//
 //                player.addListener(object : Player.Listener {
 //                    override fun onIsPlayingChanged(isPlayingNow: Boolean) {
-//                        _isPlaying.value = isPlayingNow
-//
-//                        if (isPlayingNow) {
-//                            startProgressUpdates()
-//                        } else {
-//                            stopProgressUpdates()
-//                        }
+//                        _isActuallyPlaying.value = isPlayingNow
+//                        if (isPlayingNow) startProgressUpdates()
+//                        else stopProgressUpdates()
 //                    }
 //                })
 //            }
 //        }
 //    }
 //
-//    fun play(url: String) {
-//        val mediaItem = MediaItem.fromUri(url)
-//        exoPlayer?.apply {
-//            setMediaItem(mediaItem)
-//            prepare()
-//            play()
+//    fun play(url: String, title: String?, artist: String?, cover: String) {
+//        _isPlayRequested.value = true
+//        _currentUrl.value = url
+//
+//        coroutineScope.launch(Dispatchers.Main) {
+//            exoPlayer?.apply {
+//
+//                val metadata = MediaMetadata.Builder()
+//                    .setTitle(title)
+//                    .setArtist(artist)
+//                    .setArtworkUri(cover.toUri())
+//                    .build()
+//
+//                val mediaItem = MediaItem.Builder()
+//                    .setUri(url)
+//                    .setMediaMetadata(metadata)
+//                    .build()
+//
+//                setMediaItem(mediaItem)
+//                prepare()
+//                play()
+//            }
 //        }
 //    }
 //
 //    fun pause() {
-//        exoPlayer?.pause()
-//        // _isPlaying будет обновлён через listener
+//        _isPlayRequested.value = false
+//        coroutineScope.launch(Dispatchers.Main) {
+//            exoPlayer?.pause()
+//        }
 //    }
 //
 //    fun resume() {
-//        exoPlayer?.play()
-//        // _isPlaying будет обновлён через listener
+//        _isPlayRequested.value = true
+//        coroutineScope.launch(Dispatchers.Main) {
+//            exoPlayer?.play()
+//        }
 //    }
 //
 //    fun release() {
-//        stopProgressUpdates()
+//        _isPlayRequested.value = false
 //        coroutineScope.cancel()
+//
+//        // 2. Освобождаем сессию
+//        mediaSession?.release()
+//        mediaSession = null
+//
 //        exoPlayer?.release()
 //        exoPlayer = null
 //    }
 //
-//    private fun startProgressUpdates() {
-//        if (progressJob?.isActive == true) return // Уже идёт
+//    fun getMediaSession() = mediaSession
 //
+//    private fun startProgressUpdates() {
+//        if (progressJob?.isActive == true) return
 //        progressJob = coroutineScope.launch(Dispatchers.Main) {
 //            while (isActive) {
 //                exoPlayer?.let { player ->
-//                    val duration = player.duration.coerceAtLeast(1)
+//                    val duration = player.duration.takeIf { it > 0 } ?: return@let
 //                    val current = player.currentPosition
-//                    val progress = current.toFloat() / duration
-//                    _progress.emit(progress)
+//                    _progress.emit(current.toFloat() / duration)
 //                }
 //                delay(500L)
 //            }

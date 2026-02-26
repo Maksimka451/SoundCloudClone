@@ -149,7 +149,7 @@ fun PlayBox(
                         .padding(6.dp) // Чтобы дуга не упиралась в края
                 ) {
                     val strokeWidth = 3.dp
-                    val isPlayRequested by AudioPlayer.isPlayRequested.collectAsState()
+                    val isPlaying by AudioPlayer.isPlaying.collectAsState()
 
                     Canvas(modifier = Modifier.matchParentSize()) {
                         // Фоновая дуга (серо-белая, всегда видна)
@@ -173,7 +173,7 @@ fun PlayBox(
 
                     IconButton(
                         onClick = {
-                            if (isPlayRequested) {
+                            if (isPlaying) {
                                 AudioPlayer.pause()
                             } else {
                                 AudioPlayer.resume()
@@ -182,7 +182,7 @@ fun PlayBox(
                         modifier = Modifier
                             .matchParentSize()
                     ) {
-                        if (!isPlayRequested) {
+                        if (!isPlaying) {
                             Icon(
                                 imageVector = Icons.Rounded.PlayArrow,
                                 contentDescription = null,

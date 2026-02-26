@@ -51,6 +51,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.plusAssign
+import com.example.soundcloudclone.AudioPlayer.AudioPlayer
 import com.example.soundcloudclone.room.CurrentUserRepository
 import com.example.soundcloudclone.room.LikesRepository
 import com.example.soundcloudclone.room.entities.UserEntity
@@ -107,6 +108,7 @@ class MainActivity : ComponentActivity() {
         val supabase = (application as MyApp).supabase
 
         lifecycleScope.launch {
+            AudioPlayer.init(this@MainActivity)
             try {
                 val userID = supabase.auth.currentSessionOrNull()?.user?.id
                 val userEmail = supabase.auth.currentSessionOrNull()?.user?.email

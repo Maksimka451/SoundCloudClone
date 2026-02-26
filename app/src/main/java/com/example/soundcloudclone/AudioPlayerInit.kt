@@ -1,22 +1,11 @@
 package com.example.soundcloudclone
 
 import android.app.Application
-import android.util.Log
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import com.example.soundcloudclone.AudioPlayer.AudioPlayer
 import com.example.soundcloudclone.room.AppDatabase
-import com.example.soundcloudclone.ui.Models.SupabaseClasses.LikedTrack
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
-import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
-import io.github.jan.supabase.postgrest.from
-import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.storage.Storage
 
 class MyApp : Application() {
@@ -30,8 +19,6 @@ class MyApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // Инициализация аудиоплеера
-        AudioPlayer.init(this)
         //Инициализация баз данных Room
         database = AppDatabase.getInstance(this)
 
