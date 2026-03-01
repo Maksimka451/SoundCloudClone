@@ -37,6 +37,7 @@ import androidx.media3.common.MediaMetadata
 import coil3.compose.AsyncImage
 import com.example.soundcloudclone.AudioPlayer.AudioPlayer
 import com.example.soundcloudclone.ui.Models.AppBars.PlayingEqualizer
+import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
 
 @Composable
 public fun SongBoxSearch(
@@ -45,7 +46,7 @@ public fun SongBoxSearch(
     amountOfTime: String?,
     imageUrl: String?,
     amountOfListeners: String?,
-    onTrackSelected: (String?, String?, String?, Boolean, String?, String?) -> Unit,
+    onTrackSelected: (TrackUiModel) -> Unit,
     track_url: String?,
     track_id: String?,
     isLiked: Boolean
@@ -64,7 +65,16 @@ public fun SongBoxSearch(
             .padding(top = 20.dp)
             .clip(RoundedCornerShape(10.dp))
             .clickable {
-                onTrackSelected(songLabel, songWriter, track_id, isLiked, imageUrl, track_url)
+                onTrackSelected(
+                    TrackUiModel(
+                        id = track_id!!,
+                        title = songLabel!!,
+                        artist = songWriter!!,
+                        audioUrl = track_url!!,
+                        coverUrl = imageUrl!!,
+                        isLiked = !isLiked
+                    )
+                )
                 if (track_url != null && imageUrl != null) {
                     val mediaItem = MediaItem.Builder()
                         .setUri(track_url)

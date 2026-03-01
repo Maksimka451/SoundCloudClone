@@ -9,7 +9,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.Image
@@ -26,19 +25,16 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -47,15 +43,14 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.ComposeNavigator
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.plusAssign
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.soundcloudclone.AudioPlayer.AudioPlayer
 import com.example.soundcloudclone.room.CurrentUserRepository
 import com.example.soundcloudclone.room.LikesRepository
 import com.example.soundcloudclone.room.entities.UserEntity
 import com.example.soundcloudclone.ui.Models.PlayBox
+import com.example.soundcloudclone.ui.Models.PlayerViewModel.PlayerViewModel
+import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
 import com.example.soundcloudclone.ui.Models.RoomModels.CurrentUserViewModel
 import com.example.soundcloudclone.ui.Models.RoomModels.CurrentUserViewModelFactory
 import com.example.soundcloudclone.ui.Models.RoomModels.LikesRoomViewModel
@@ -69,7 +64,6 @@ import com.example.soundcloudclone.ui.Screens.UpgradeScreen
 import dev.chrisbanes.haze.HazeState
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
-import io.ktor.http.ContentType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -133,7 +127,6 @@ class MainActivity : ComponentActivity() {
         setContent {
 
             JetnewsTheme{
-                // A surface container using the 'background' color from the theme
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -144,7 +137,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
-
 @RequiresApi(Build.VERSION_CODES.S)
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter", "UnusedCrossfadeTargetStateParameter")
 @Composable
@@ -156,12 +148,14 @@ fun MyBar(
 
 
     var selectedItem by remember { mutableStateOf(0) }
-    var currentSongLabel by remember { mutableStateOf<String?>(null) }
-    var currentSongWriter by remember { mutableStateOf<String?>(null) }
-    var currentSongIsLiked by remember { mutableStateOf<Boolean>(false) }
-    var currentTrack_Id by remember { mutableStateOf<String?>(null) }
-    var currentTrackUrl by remember { mutableStateOf<String?>(null) }
-    var currentTrackCover by remember { mutableStateOf<String?>(null) }
+//    var currentSongLabel by remember { mutableStateOf<String?>(null) }
+//    var currentSongWriter by remember { mutableStateOf<String?>(null) }
+//    var currentSongIsLiked by remember { mutableStateOf<Boolean>(false) }
+//    var currentTrack_Id by remember { mutableStateOf<String?>(null) }
+//    var currentTrackUrl by remember { mutableStateOf<String?>(null) }
+//    var currentTrackCover by remember { mutableStateOf<String?>(null) }
+    val playerViewModel: PlayerViewModel = viewModel()
+    val currentTrack by playerViewModel.currentTrack.collectAsState()
 
     var currentUserId by remember { mutableStateOf<String?>(null) }
 
@@ -196,20 +190,21 @@ fun MyBar(
     Scaffold(
         bottomBar = {
             Column(modifier = Modifier.zIndex(1f)) {
-                currentSongLabel?.let {
+//                currentSongLabel?.let {
                     PlayBox(
-                        songLabel = it,
-                        songWriter = currentSongWriter ?: "",
+//                        songLabel = it,
+//                        songWriter = currentSongWriter ?: "",
                         hazeState,
-                        track_id = currentTrack_Id,
+                        playerViewModel,
+//                        track_id = currentTrack_Id,
                         supabase = supabase,
-                        isLiked = currentSongIsLiked,
-                        onToggleLike = { currentSongIsLiked = !currentSongIsLiked },
+//                        isLiked = currentSongIsLiked,
+                        onToggleLike = { currentTrack!!.isLiked = currentTrack!!.isLiked },
                         viewModelLikes = viewModelLikes,
-                        currentTrackUrl = currentTrackUrl.toString(),
-                        currentTrackCover = currentTrackCover.toString()
+//                        currentTrackUrl = currentTrackUrl.toString(),
+//                        currentTrackCover = currentTrackCover.toString()
                     )
-                }
+//                }
                 NavigationBar(
                     containerColor = Color.Transparent, // Прозрачный фон для контейнера
                     modifier = Modifier
@@ -264,9 +259,8 @@ fun MyBar(
                     ) {
                         when (tab) {
                             0 -> HomeScreenFull(
-                                onTrackSelected = { label, writer, ->
-                                    currentSongLabel = label
-                                    currentSongWriter = writer
+                                onTrackSelected = { track ->
+                                    playerViewModel.playTrack(track)
                                 },
                                 hazeState = hazeState,
                                 supabase = supabase,
@@ -274,20 +268,14 @@ fun MyBar(
                             )
 
                             1 -> FeedScreen(
-                                onTrackSelected = { label, writer ->
-                                    currentSongLabel = label
-                                    currentSongWriter = writer
+                                onTrackSelected = { track ->
+                                    playerViewModel.playTrack(track)
                                 }
                             )
 
                             2 -> SearchScreen(
-                                onTrackSelected = { label, writer, id, isLiked, cover, track_url  ->
-                                    currentSongLabel = label
-                                    currentSongWriter = writer
-                                    currentTrack_Id = id
-                                    currentSongIsLiked = isLiked
-                                    currentTrackUrl = track_url
-                                    currentTrackCover = cover
+                                onTrackSelected = { track  ->
+                                    playerViewModel.playTrack(track)
                                 },
                                 supabase = supabase,
                                 hazeState = hazeState,
@@ -296,11 +284,8 @@ fun MyBar(
                             )
 
                             3 -> Library(
-                                onTrackSelected = { label, writer, id, isLiked ->
-                                    currentSongLabel = label
-                                    currentSongWriter = writer
-                                    currentTrack_Id = id
-                                    currentSongIsLiked = isLiked
+                                onTrackSelected = { track ->
+                                    playerViewModel.playTrack(track)
                                 },
                                 hazeState,
                                 supabase = supabase,
@@ -315,129 +300,13 @@ fun MyBar(
                 }
             }
 
-//            AnimatedVisibility(
-//                visible = selectedItem == 0,
-//                enter = EnterTransition.None,
-//                exit = ExitTransition.None
-//            ) {
-//                HomeScreenFull(
-//                    onTrackSelected = { label, writer, ->
-//                        currentSongLabel = label
-//                        currentSongWriter = writer
-//                    },
-//                    hazeState = hazeState,
-//                    supabase = supabase,
-//                    viewModel = viewModel
-//                )
-//            }
-//
-//            AnimatedVisibility(
-//                visible = selectedItem == 1,
-//                enter = EnterTransition.None,
-//                exit = ExitTransition.None
-//            ) {
-//                FeedScreen(
-//                    onTrackSelected = { label, writer ->
-//                        currentSongLabel = label
-//                        currentSongWriter = writer
-//                    }
-//                )
-//            }
-//
-//            AnimatedVisibility(
-//                visible = selectedItem == 2,
-//                enter = EnterTransition.None,
-//                exit = ExitTransition.None
-//            ) {
-//                SearchScreen(
-//                    onTrackSelected = { label, writer, id ->
-//                        currentSongLabel = label
-//                        currentSongWriter = writer
-//                        currentTrack_Id = id
-//                    },
-//                    supabase = supabase,
-//                    hazeState = hazeState
-//                )
-//            }
-//
-//            AnimatedVisibility(
-//                visible = selectedItem == 3,
-//                enter = EnterTransition.None,
-//                exit = ExitTransition.None
-//            ) {
-//                Library(
-//                    onTrackSelected = { label, writer, id ->
-//                        currentSongLabel = label
-//                        currentSongWriter = writer
-//                        currentTrack_Id = id
-//                    },
-//                    hazeState,
-//                    supabase = supabase,
-//                    userID = currentUserId,
-//                    libraryNavController
-//                )
-//            }
-//
-//            AnimatedVisibility(
-//                visible = selectedItem == 4,
-//                enter = EnterTransition.None,
-//                exit = ExitTransition.None
-//            ) {
-//                UpgradeScreen(hazeState = hazeState)
-//            }
-//            when (selectedItem) {
-//                0 -> HomeScreenFull(
-//                        onTrackSelected = { label, writer, ->
-//                            currentSongLabel = label
-//                            currentSongWriter = writer
-//                        },
-//                        hazeState = hazeState,
-//                        supabase = supabase,
-//                        viewModel = viewModel
-//                    )
-//
-//
-//                1 -> FeedScreen(
-//                        onTrackSelected = { label, writer ->
-//                            currentSongLabel = label
-//                            currentSongWriter = writer
-//                        }
-//                    )
-//
-//
-//                2 -> SearchScreen(
-//                        onTrackSelected = { label, writer, id ->
-//                            currentSongLabel = label
-//                            currentSongWriter = writer
-//                            currentTrack_Id = id
-//                        },
-//                        supabase = supabase,
-//                        hazeState = hazeState
-//                    )
-//
-//
-//                3 -> Library(
-//                        onTrackSelected = { label, writer, id ->
-//                            currentSongLabel = label
-//                            currentSongWriter = writer
-//                            currentTrack_Id = id
-//                        },
-//                        hazeState,
-//                        supabase = supabase,
-//                        userID = currentUserId,
-//                        libraryNavController
-//                    )
-//
-//
-//                4 -> UpgradeScreen(hazeState = hazeState)
-//
-//            }
+
         }
     }
 }
 
 @Composable
-fun HomeScreenFull(onTrackSelected:(String?, String?) -> Unit, hazeState: HazeState, supabase: SupabaseClient, viewModel: CurrentUserViewModel) {
+fun HomeScreenFull(onTrackSelected: (TrackUiModel) -> Unit, hazeState: HazeState, supabase: SupabaseClient, viewModel: CurrentUserViewModel) {
     JetnewsTheme {
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -450,7 +319,7 @@ fun HomeScreenFull(onTrackSelected:(String?, String?) -> Unit, hazeState: HazeSt
 }
 
 @Composable
-fun FeedScreen(onTrackSelected:(String?, String?) -> Unit) {
+fun FeedScreen(onTrackSelected: (TrackUiModel) -> Unit) {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
@@ -460,16 +329,3 @@ fun FeedScreen(onTrackSelected:(String?, String?) -> Unit) {
 }
 
 data class BottomNavItem(val label: String, val icon: Int)
-
-//@Preview(showBackground = true)
-//@Composable
-//fun GreetingPreview() {
-//    JetnewsTheme {
-//        Surface(
-//            modifier = Modifier.fillMaxSize(),
-//            color = MaterialTheme.colorScheme.background
-//        ) {
-//            MyBar()
-//        }
-//    }
-//}

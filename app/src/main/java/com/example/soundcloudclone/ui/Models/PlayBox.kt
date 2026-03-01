@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.example.soundcloudclone.AudioPlayer.AudioPlayer
 import com.example.soundcloudclone.R
 import com.example.soundcloudclone.room.entities.LikeEntity
+import com.example.soundcloudclone.ui.Models.PlayerViewModel.PlayerViewModel
 import com.example.soundcloudclone.ui.Models.RoomModels.LikesRoomViewModel
 import com.example.soundcloudclone.ui.Models.SupabaseClasses.LikesDatabase
 import dev.chrisbanes.haze.HazeState
@@ -63,20 +64,23 @@ import java.util.UUID
 @RequiresApi(Build.VERSION_CODES.S)
 @Composable
 fun PlayBox(
-    songLabel: String,
-    songWriter: String,
+    //songLabel: String,
+    //songWriter: String,
     hazeState: HazeState,
-    track_id: String?,
+    playerViewModel: PlayerViewModel,
+    //track_id: String?,
     supabase: SupabaseClient,
-    isLiked: Boolean,
+    //isLiked: Boolean,
     onToggleLike: () -> Unit,
     viewModelLikes: LikesRoomViewModel,
-    currentTrackUrl: String,
-    currentTrackCover: String
+    //currentTrackUrl: String,
+    //currentTrackCover: String
 ) {
     val rawProgress by AudioPlayer.progress.collectAsState()
     val animatedProgress by animateFloatAsState(targetValue = rawProgress, label = "progress")
     val coroutineScope = rememberCoroutineScope()
+    val track by playerViewModel.currentTrack.collectAsState()
+    if (track == null) return
 
     Log.d("PlayBox", "UI progress = $animatedProgress")
 
@@ -208,7 +212,7 @@ fun PlayBox(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        songLabel,
+                        track!!.title,
                         style = MaterialTheme.typography.displaySmall.copy(
                             fontWeight = FontWeight.Light
                         ),
@@ -218,7 +222,7 @@ fun PlayBox(
                     )
                     Spacer(modifier = Modifier.size(height = 10.dp, width = 1.dp))
                     Text(
-                        text = songWriter,
+                        text = track!!.artist,
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontWeight = FontWeight.Medium
                         ),
@@ -230,19 +234,19 @@ fun PlayBox(
                     onToggleLike()
                     coroutineScope.launch {
                         val userID = supabase.auth.retrieveUserForCurrentSession().id
-                        val likesDatabase = LikesDatabase(user_id = userID, "track", "1", track_id = track_id)
+                        val likesDatabase = LikesDatabase(user_id = userID, "track", "1", track_id = track!!.id)
                         supabase.from("likes").insert(likesDatabase)
                         // 2. В Room
                         val entity = LikeEntity(
-                            id = track_id.toString(),
+                            id = track!!.id,
                             userId = userID,
                             entity_type = "track",
                             entity_id = "1",
-                            trackId = track_id ?: "",
-                            title = songLabel,
-                            audio_url = currentTrackUrl,
-                            cover_url = currentTrackCover,
-                            artist_nickname = songWriter
+                            trackId = track!!.id,
+                            title = track!!.title,
+                            audio_url = track!!.audioUrl,
+                            cover_url = track!!.coverUrl,
+                            artist_nickname = track!!.artist
                         )
 
                         viewModelLikes.insertLikesForUser(userID, listOf(entity))
@@ -250,10 +254,10 @@ fun PlayBox(
                     }
                 }, content = {
                     Icon(
-                        imageVector = if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                        imageVector = if (track!!.isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                         contentDescription = null,
                         //tint = MaterialTheme.colorScheme.primary,
-                        tint = if (isLiked) Color(0xFFff0f3c) else Color.White,
+                        tint = if (track!!.isLiked) Color(0xFFff0f3c) else Color.White,
                         modifier = Modifier.size(width = 25.dp, height = 25.dp)
                     )
                 })

@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.soundcloudclone.R
+import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
 import com.example.soundcloudclone.ui.Models.RoomModels.LikesRoomViewModel
 import com.example.soundcloudclone.ui.Models.SongBoxNew
 import com.example.soundcloudclone.ui.Models.SongBoxSearch
@@ -57,7 +58,7 @@ import kotlin.coroutines.cancellation.CancellationException
 
 @Composable
 fun SearchScreen(
-    onTrackSelected: (String?, String?, String?, Boolean, String?, String?) -> Unit,
+    onTrackSelected: (TrackUiModel) -> Unit,
     supabase: SupabaseClient,
     hazeState: HazeState,
     viewModelLikes: LikesRoomViewModel,

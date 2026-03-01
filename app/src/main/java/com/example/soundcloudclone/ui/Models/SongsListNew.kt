@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.soundcloudclone.room.entities.LikeEntity
+import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
 import com.example.soundcloudclone.ui.Models.RoomModels.LikesRoomViewModel
 import com.example.soundcloudclone.ui.Screens.Library.LikesViewModel
 import com.example.soundcloudclone.ui.Screens.Library.LikesViewModelFactory
@@ -24,7 +25,7 @@ import io.github.jan.supabase.SupabaseClient
 
 @Composable
 fun SongListNew(
-    onTrackSelected: (String?, String?, String?, Boolean) -> Unit,
+    onTrackSelected: (TrackUiModel) -> Unit,
     supabase: SupabaseClient,
     hazeState: HazeState,
     userID: String?,

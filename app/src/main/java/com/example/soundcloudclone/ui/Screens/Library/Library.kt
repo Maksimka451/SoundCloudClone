@@ -27,6 +27,7 @@ import androidx.compose.ui.zIndex
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
 import com.example.soundcloudclone.ui.Models.RoomModels.LikesRoomViewModel
 import com.example.soundcloudclone.ui.Models.Swipe.ScreenRegistry
 import com.example.soundcloudclone.ui.Models.Swipe.ScreenStackState
@@ -41,7 +42,7 @@ import io.github.jan.supabase.SupabaseClient
 @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
 @Composable
 fun Library(
-    onTrackSelected: (String?, String?, String?, Boolean) -> Unit,
+    onTrackSelected: (TrackUiModel) -> Unit,
     hazeState: HazeState,
     supabase: SupabaseClient,
     userID: String?,
