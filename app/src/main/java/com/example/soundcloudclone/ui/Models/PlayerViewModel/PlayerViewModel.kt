@@ -42,9 +42,4 @@ class PlayerViewModel : ViewModel() {
         }
     }
 
-    fun toggleLike() {
-        _currentTrack.update {
-            it?.copy(isLiked = !it.isLiked)
-        }
-    }
 }

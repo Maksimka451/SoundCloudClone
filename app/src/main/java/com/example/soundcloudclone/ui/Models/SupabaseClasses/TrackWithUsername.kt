@@ -1,7 +1,9 @@
 package com.example.soundcloudclone.ui.Models.SupabaseClasses
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
 
+@Immutable
 @Serializable
 class TrackWithUsername (
     val id: String?, //!!!!!!!!!!!!

@@ -7,7 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
 import com.example.soundcloudclone.ui.Models.SupabaseClasses.LikedTrack
+import com.example.soundcloudclone.ui.Models.SupabaseClasses.LikesDatabase
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Columns
@@ -17,41 +19,44 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class LikesViewModel(private val supabase: SupabaseClient, private val userID: String) : ViewModel() {
+class LikesViewModel(
 
-    private val _likesTracks = MutableStateFlow<List<LikedTrack>>(emptyList())
-    val likesTracks: StateFlow<List<LikedTrack>> = _likesTracks.asStateFlow()
+    private val repository: LikesRepository,
+    private val userId: String
+
+) : ViewModel() {
+
+    val likedTracks = repository.likes
 
     val listState = LazyListState()
 
     init {
+
         viewModelScope.launch {
-            val fetched = fetchLikedTracks(supabase, userID)
-            _likesTracks.value = fetched
+
+            Log.d("Likes2", likedTracks.value.toString())
+            Log.d("Likes2", "USERID = $userId")
+            repository.loadLikes(userId)
+            Log.d("Likes2", likedTracks.value.toString())
         }
+
     }
 
-    private suspend fun fetchLikedTracks(supabase: SupabaseClient, userID: String): List<LikedTrack> {
-        Log.d("FETCH", "Start fetchLikedTracks for user: $userID")
-        return try {
-            Log.d("Likes", userID)
-            val response = supabase
-                .from("likes")
-                .select(
-                    Columns.raw(
-                        """*, tracks(title, audio_url, cover_url, users(nickname))""")
-                ){
-                    filter {
-                        eq("user_id", userID)
-                    }
-                }
-            Log.d("FETCH", "Supabase response: $response")
-                response.decodeList<LikedTrack>()
-        } catch (e: Exception) {
-            Log.e("FETCH", "Exception in fetchLikedTracks: ${e.message}")
-            e.printStackTrace()
-            emptyList()
+    fun toggleLike(track: TrackUiModel) {
+
+        viewModelScope.launch {
+
+            repository.toggleLike(track, userId)
+
         }
+
     }
 
+    fun isTrackLiked(trackId: String?): Boolean {
+
+        return likedTracks.value.any {
+            it.trackId == trackId
+        }
+
+    }
 }

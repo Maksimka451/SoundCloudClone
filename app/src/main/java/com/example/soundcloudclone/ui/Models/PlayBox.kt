@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,39 +43,24 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.soundcloudclone.AudioPlayer.AudioPlayer
 import com.example.soundcloudclone.R
-import com.example.soundcloudclone.room.entities.LikeEntity
 import com.example.soundcloudclone.ui.Models.PlayerViewModel.PlayerViewModel
-import com.example.soundcloudclone.ui.Models.RoomModels.LikesRoomViewModel
-import com.example.soundcloudclone.ui.Models.SupabaseClasses.LikesDatabase
+import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
+import com.example.soundcloudclone.ui.Screens.Library.LikesViewModel
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
-import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.postgrest.from
-import kotlinx.coroutines.launch
-import java.util.UUID
 
 //ОСНОВНОЙ ВАРИАНТ
 @RequiresApi(Build.VERSION_CODES.S)
 @Composable
 fun PlayBox(
-    //songLabel: String,
-    //songWriter: String,
     hazeState: HazeState,
     playerViewModel: PlayerViewModel,
-    //track_id: String?,
-    supabase: SupabaseClient,
-    //isLiked: Boolean,
-    onToggleLike: () -> Unit,
-    viewModelLikes: LikesRoomViewModel,
-    //currentTrackUrl: String,
-    //currentTrackCover: String
+    likesViewModel: LikesViewModel?
 ) {
-    val rawProgress by AudioPlayer.progress.collectAsState()
+    val rawProgress by playerViewModel.progress.collectAsState()
     val animatedProgress by animateFloatAsState(targetValue = rawProgress, label = "progress")
-    val coroutineScope = rememberCoroutineScope()
     val track by playerViewModel.currentTrack.collectAsState()
     if (track == null) return
 
@@ -111,7 +93,6 @@ fun PlayBox(
                     hazeState,
                     style = HazeStyle(
                         backgroundColor = Color(0xFF151515),
-                        //backgroundColor = MaterialTheme.colorScheme.surface,
                         tint = HazeTint(
                             color = Color.Black.copy(alpha = 0.2f),
                             blendMode = BlendMode.SrcOver
@@ -123,21 +104,12 @@ fun PlayBox(
                             blendMode = BlendMode.SrcOver
                         )
                     )
-                ) {
-                    //                  progressive = HazeProgressive.horizontalGradient(startIntensity = 1f, endIntensity = 0.2f)
-                }
+                ) {}
         ) {
             Box(
                 modifier = Modifier
                     .matchParentSize()
-            ) {
-//                Box(
-//                    modifier = Modifier
-//                        .fillMaxHeight()
-//                        .fillMaxWidth(animatedProgress)
-//                        .background(Color(0xFFDD0D3C).copy(alpha = 0.2f)) // Прозрачность
-//                )
-            }
+            ) {}
 
             Row(
                 modifier = Modifier
@@ -177,11 +149,7 @@ fun PlayBox(
 
                     IconButton(
                         onClick = {
-                            if (isPlaying) {
-                                AudioPlayer.pause()
-                            } else {
-                                AudioPlayer.resume()
-                            }
+                            playerViewModel.togglePlayPause()
                         },
                         modifier = Modifier
                             .matchParentSize()
@@ -231,32 +199,20 @@ fun PlayBox(
                     Spacer(modifier = Modifier.size(height = 5.dp, width = 1.dp))
                 }
                 IconButton(onClick = {
-                    onToggleLike()
-                    coroutineScope.launch {
-                        val userID = supabase.auth.retrieveUserForCurrentSession().id
-                        val likesDatabase = LikesDatabase(user_id = userID, "track", "1", track_id = track!!.id)
-                        supabase.from("likes").insert(likesDatabase)
-                        // 2. В Room
-                        val entity = LikeEntity(
-                            id = track!!.id,
-                            userId = userID,
-                            entity_type = "track",
-                            entity_id = "1",
-                            trackId = track!!.id,
+                    likesViewModel!!.toggleLike(
+                        TrackUiModel(
+                            id = track!!.id ?: return@IconButton,
                             title = track!!.title,
-                            audio_url = track!!.audioUrl,
-                            cover_url = track!!.coverUrl,
-                            artist_nickname = track!!.artist
+                            artist = track!!.artist,
+                            audioUrl = track!!.audioUrl,
+                            coverUrl = track!!.coverUrl,
+                            isLiked = track!!.isLiked
                         )
-
-                        viewModelLikes.insertLikesForUser(userID, listOf(entity))
-
-                    }
+                    )
                 }, content = {
                     Icon(
                         imageVector = if (track!!.isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                         contentDescription = null,
-                        //tint = MaterialTheme.colorScheme.primary,
                         tint = if (track!!.isLiked) Color(0xFFff0f3c) else Color.White,
                         modifier = Modifier.size(width = 25.dp, height = 25.dp)
                     )

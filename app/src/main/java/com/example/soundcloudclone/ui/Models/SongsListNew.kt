@@ -13,63 +13,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.soundcloudclone.room.entities.LikeEntity
+import com.example.soundcloudclone.AudioPlayer.AudioPlayer
 import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
-import com.example.soundcloudclone.ui.Models.RoomModels.LikesRoomViewModel
 import com.example.soundcloudclone.ui.Screens.Library.LikesViewModel
-import com.example.soundcloudclone.ui.Screens.Library.LikesViewModelFactory
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import io.github.jan.supabase.SupabaseClient
 
 @Composable
 fun SongListNew(
+    likesViewModel: LikesViewModel,
     onTrackSelected: (TrackUiModel) -> Unit,
-    supabase: SupabaseClient,
-    hazeState: HazeState,
-    userID: String?,
-    viewModelLikes: LikesRoomViewModel
+    hazeState: HazeState
 ) {
 
-    val viewModel: LikesViewModel = viewModel(
-        factory = LikesViewModelFactory(supabase,userID.toString())
-    )
 
-    val serverLikedTracks by viewModel.likesTracks.collectAsState()
-    val listState = viewModel.listState
+    val serverLikedTracks by likesViewModel.likedTracks.collectAsState()
+    val listState = likesViewModel.listState
 
-    val serverLikesForRoom: List<LikeEntity> = serverLikedTracks.mapNotNull { likedTrack ->
-        val track = likedTrack.tracks
-
-        // проверяем на null-значения, чтобы избежать NPE
-        if (
-            likedTrack.id != null &&
-            likedTrack.user_id != null &&
-            likedTrack.track_id != null &&
-            track.audio_url != null &&
-            track.cover_url != null
-        ) {
-            LikeEntity(
-                id = likedTrack.id.toString(),
-                userId = userID.toString(),
-                entity_type = "track", // фиксированное значение, если нужно
-                entity_id = "track",
-                trackId = likedTrack.track_id.toString(),
-                title = track.title,
-                audio_url = track.audio_url,
-                cover_url = track.cover_url,
-                artist_nickname = track.users.nickname // предполагается, что nickname – поле
-            )
-        } else {
-            null // пропускаем если что-то важное null
-        }
-    }
-
-
-    viewModelLikes.loadLikesIfNeeded(userID.toString(), serverLikesForRoom)
-
-    val likedTracksRoom by viewModelLikes.likes.collectAsState()
+    val currentMediaItem by AudioPlayer.currentMediaItem.collectAsState()
+    val isPlaying by AudioPlayer.isPlaying.collectAsState()
 
 
     LaunchedEffect(serverLikedTracks) {
@@ -88,31 +51,17 @@ fun SongListNew(
         contentPadding = PaddingValues(bottom = 100.dp),
         state = listState
     ) {
-        items(likedTracksRoom) { track ->
-            val isLiked = false
+        items(
+            serverLikedTracks,
+            key = {it.trackId},
+            contentType = {"track"}
+        ) { track ->
             SongBoxNew(
-                songWriter = track?.artist_nickname,
-                songLabel = track?.title,
-                amountOfTime = "2:36", // временно
-                imageUrl = track?.cover_url,
-                amountOfListeners = "357K", // временно
                 onTrackSelected = onTrackSelected,
-                track_url = track?.audio_url,
-                track_id = track?.trackId,
-                isLiked = isLiked
+                currentMediaItem,
+                isPlaying,
+                track
             )
         }
-//        items(likedTracks) { track ->
-//            SongBoxNew(
-//                songWriter = track.tracks.users.nickname,
-//                songLabel = track.tracks.title,
-//                amountOfTime = "2:36", // временно
-//                imageUrl = track.tracks.cover_url,
-//                amountOfListeners = "357K", // временно
-//                onTrackSelected = onTrackSelected,
-//                track_url = track.tracks.audio_url,
-//                track_id = track.track_id
-//            )
-//        }
     }
 }

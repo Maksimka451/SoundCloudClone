@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -21,13 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,24 +30,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.soundcloudclone.AudioPlayer.AudioPlayer
 import com.example.soundcloudclone.R
 import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
-import com.example.soundcloudclone.ui.Models.RoomModels.LikesRoomViewModel
-import com.example.soundcloudclone.ui.Models.SongBoxNew
 import com.example.soundcloudclone.ui.Models.SongBoxSearch
-import com.example.soundcloudclone.ui.Models.SupabaseClasses.TrackWithUsername
+import com.example.soundcloudclone.ui.Screens.Library.LikesViewModel
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.postgrest.from
-import io.github.jan.supabase.postgrest.postgrest
-import io.github.jan.supabase.postgrest.query.Columns
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
-import kotlin.coroutines.cancellation.CancellationException
 
 
 @Composable
@@ -61,19 +45,16 @@ fun SearchScreen(
     onTrackSelected: (TrackUiModel) -> Unit,
     supabase: SupabaseClient,
     hazeState: HazeState,
-    viewModelLikes: LikesRoomViewModel,
-    userID: String?
+    likesViewModel: LikesViewModel?
 ) {
 
     val viewModel: SearchViewModel = viewModel(
         factory = SearchViewModelFactory(supabase)
     )
 
-    val likes by viewModelLikes.likes.collectAsState()
+    val currentMediaItem by AudioPlayer.currentMediaItem.collectAsState()
+    val isPlaying by AudioPlayer.isPlaying.collectAsState()
 
-    LaunchedEffect(Unit) {
-        viewModelLikes.loadLikesForUser(userID.toString())
-    }
 
     val tracks = viewModel.tracks
     val searchQuery = viewModel.searchQuery
@@ -107,18 +88,18 @@ fun SearchScreen(
                     contentPadding = PaddingValues(bottom = 100.dp),
                     state = listState
                 ) {
-                    items(tracks) { track ->
-                        val isLiked = likes.any{it?.trackId == track.id}
+                    items(
+                        tracks,
+                        key = {it.id!!},
+                        contentType = {"track"}
+                    ) { track ->
+                        val isLiked = likesViewModel!!.isTrackLiked(track.id)
                         SongBoxSearch(
-                            songWriter = track.users.nickname,
-                            songLabel = track.title,
-                            amountOfTime = "2:36", // временно
-                            imageUrl = track.cover_url,
-                            amountOfListeners = "357K", // временно
                             onTrackSelected = onTrackSelected,
-                            track_url = track.audio_url,
-                            track_id = track.id,
-                            isLiked = isLiked
+                            isLiked = isLiked,
+                            currentMediaItem,
+                            isPlaying,
+                            track
                         )
                     }
                 }

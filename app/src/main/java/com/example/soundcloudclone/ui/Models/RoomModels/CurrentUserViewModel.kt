@@ -14,8 +14,8 @@ import kotlinx.coroutines.launch
 
 class CurrentUserViewModel(private val repository: CurrentUserRepository) : ViewModel() {
 
-    private val _user = mutableStateOf<UserEntity?>(null)
-    val user: State<UserEntity?> = _user
+    private val _user = MutableStateFlow<UserEntity?>(null)
+    val user: StateFlow<UserEntity?> = _user
 
     init {
         viewModelScope.launch {

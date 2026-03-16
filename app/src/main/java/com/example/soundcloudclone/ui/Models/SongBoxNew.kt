@@ -23,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,27 +39,26 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import coil3.compose.AsyncImage
 import com.example.soundcloudclone.AudioPlayer.AudioPlayer
+import com.example.soundcloudclone.room.entities.LikeEntity
 import com.example.soundcloudclone.ui.Models.AppBars.PlayingEqualizer
 import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
 
 @Composable
 public fun SongBoxNew(
-    songWriter: String?,
-    songLabel: String?,
-    amountOfTime: String?,
-    imageUrl: String?,
-    amountOfListeners: String?,
     onTrackSelected: (TrackUiModel) -> Unit,
-    track_url: String?,
-    track_id: String?,
-    isLiked: Boolean
+    currentMediaItem: MediaItem?,
+    isPlaying: Boolean,
+    track: LikeEntity
 ) {
 
-    val currentMediaItem by AudioPlayer.currentMediaItem.collectAsState()
-    val isPlaying by AudioPlayer.isPlaying.collectAsState()
 
-    val currentUrl = currentMediaItem?.localConfiguration?.uri?.toString()
-    val isCurrentTrack = track_url == currentUrl
+    val isLiked = false
+    val amountOfTime = "2:36" // временно
+    val amountOfListeners = "357K" // временно
+
+    val isCurrentTrack by remember(track.audio_url, currentMediaItem) {
+        mutableStateOf(track.audio_url == currentMediaItem?.localConfiguration?.uri?.toString())
+    }
 
 
     Row(
@@ -68,29 +69,28 @@ public fun SongBoxNew(
             .clickable {
                 onTrackSelected(
                     TrackUiModel(
-                        id = track_id!!,
-                        title = songLabel!!,
-                        artist = songWriter!!,
-                        audioUrl = track_url!!,
-                        coverUrl = imageUrl!!,
+                        id = track.trackId,
+                        title = track.title,
+                        artist = track.artist_nickname,
+                        audioUrl = track.audio_url,
+                        coverUrl = track.cover_url,
                         isLiked = !isLiked
                     )
-//                    songLabel, songWriter, track_id, !isLiked
                 )
-                if (track_url != null && imageUrl != null) {
-                    val mediaItem = MediaItem.Builder()
-                        .setUri(track_url)
-                        .setMediaMetadata(
-                            MediaMetadata.Builder()
-                                .setTitle(songLabel)
-                                .setArtist(songWriter)
-                                .setArtworkUri(imageUrl.toUri())
-                                .build()
-                        )
-                        .build()
 
-                    AudioPlayer.play(mediaItem)
-                }
+                val mediaItem = MediaItem.Builder()
+                    .setUri(track.audio_url)
+                    .setMediaMetadata(
+                        MediaMetadata.Builder()
+                            .setTitle(track.title)
+                            .setArtist(track.artist_nickname)
+                            .setArtworkUri(track.cover_url.toUri())
+                            .build()
+                    )
+                    .build()
+
+                AudioPlayer.play(mediaItem)
+
             }
     ) {
 
@@ -99,10 +99,10 @@ public fun SongBoxNew(
                 .size(width = 75.dp, height = 75.dp)
                 .clip(RoundedCornerShape(10.dp))
         ){
-            if (imageUrl != null) {
-                println("THIS IS IMAGE $imageUrl")
-                NetworkImage(url = imageUrl)
-            }
+
+            println("THIS IS IMAGE ${track.cover_url}")
+            NetworkImage(url = track.cover_url)
+
 
             if (isCurrentTrack) {
                 // Наложим палочки сверху
@@ -123,29 +123,29 @@ public fun SongBoxNew(
         Column(
             modifier = Modifier.padding(horizontal = 12.dp)
         ) {
-            if (songLabel != null) {
-                Text(text = songLabel,
-                    style = MaterialTheme.typography.displaySmall.copy(
-                        fontWeight = FontWeight.W500
-                    ),
-                    maxLines = 1, // Ограничение текста одной строкой
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.width(250.dp),
-                    color = Color.White
-                )
-            }
-            if (songWriter != null) {
-                Text(
-                    text = songWriter,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.Medium
-                    ),
-                    color = Color.LightGray,
-                    modifier = Modifier
-                        .padding(top = 6.dp)
-                        .width(200.dp)
-                )
-            }
+
+            Text(text = track.title,
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontWeight = FontWeight.W500
+                ),
+                maxLines = 1, // Ограничение текста одной строкой
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.width(250.dp),
+                color = Color.White
+            )
+
+
+            Text(
+                text = track.artist_nickname,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.Medium
+                ),
+                color = Color.LightGray,
+                modifier = Modifier
+                    .padding(top = 6.dp)
+                    .width(200.dp)
+            )
+
             Row(
                 modifier = Modifier.padding(top = 6.dp),
                 verticalAlignment = Alignment.CenterVertically

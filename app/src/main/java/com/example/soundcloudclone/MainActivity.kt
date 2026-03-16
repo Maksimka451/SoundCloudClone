@@ -46,18 +46,19 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.soundcloudclone.AudioPlayer.AudioPlayer
 import com.example.soundcloudclone.room.CurrentUserRepository
-import com.example.soundcloudclone.room.LikesRepository
+import com.example.soundcloudclone.room.RoomLikesRepository
 import com.example.soundcloudclone.room.entities.UserEntity
 import com.example.soundcloudclone.ui.Models.PlayBox
 import com.example.soundcloudclone.ui.Models.PlayerViewModel.PlayerViewModel
 import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
 import com.example.soundcloudclone.ui.Models.RoomModels.CurrentUserViewModel
 import com.example.soundcloudclone.ui.Models.RoomModels.CurrentUserViewModelFactory
-import com.example.soundcloudclone.ui.Models.RoomModels.LikesRoomViewModel
-import com.example.soundcloudclone.ui.Models.RoomModels.LikesRoomViewModelFactory
 import com.example.soundcloudclone.ui.Models.Swipe.rememberSaveableScreenStack
 import com.example.soundcloudclone.ui.Screens.HomeScreen
 import com.example.soundcloudclone.ui.Screens.Library.Library
+import com.example.soundcloudclone.ui.Screens.Library.LikesRepository
+import com.example.soundcloudclone.ui.Screens.Library.LikesViewModel
+import com.example.soundcloudclone.ui.Screens.Library.LikesViewModelFactory
 import com.example.soundcloudclone.ui.theme.JetnewsTheme
 import com.example.soundcloudclone.ui.Screens.Search.SearchScreen
 import com.example.soundcloudclone.ui.Screens.UpgradeScreen
@@ -70,9 +71,8 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
 
     private lateinit var userRepository: CurrentUserRepository
-    private lateinit var likesRepository: LikesRepository
+    private lateinit var roomLikesRepository: RoomLikesRepository
     private lateinit var viewModel: CurrentUserViewModel
-    private lateinit var viewModelLikes: LikesRoomViewModel
 
     @RequiresApi(Build.VERSION_CODES.S)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
 
         val likesDao = database.likeDao()
 
-        likesRepository = LikesRepository(likesDao)
+        roomLikesRepository = RoomLikesRepository(likesDao)
 
         userRepository = CurrentUserRepository(userDao)
 
@@ -94,21 +94,24 @@ class MainActivity : ComponentActivity() {
             CurrentUserViewModelFactory(userRepository)
         )[CurrentUserViewModel::class.java]
 
-        viewModelLikes = ViewModelProvider(
-            this,
-            LikesRoomViewModelFactory(likesRepository)
-        )[LikesRoomViewModel::class.java]
+
 
         val supabase = (application as MyApp).supabase
+
+        val likesRepository =
+            LikesRepository(supabase, roomLikesRepository)
+
+
+
 
         lifecycleScope.launch {
             AudioPlayer.init(this@MainActivity)
             try {
+                val session = supabase.auth.currentSessionOrNull()
                 val userID = supabase.auth.currentSessionOrNull()?.user?.id
                 val userEmail = supabase.auth.currentSessionOrNull()?.user?.email
                 val userCreatedAt = supabase.auth.currentSessionOrNull()?.user?.createdAt.toString()
-                delay(200)
-                if (userID != null && userID != ""){
+                session?.user?.let {
                     Log.d("RoomUID", "userID = $userID")
                     viewModel.saveUser(
                         UserEntity(
@@ -118,6 +121,8 @@ class MainActivity : ComponentActivity() {
                         )
                     )
                 }
+
+
             } catch (e: Exception) {
                 Log.d("RoomEx", e.message.toString())
             }
@@ -131,7 +136,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    MyBar(supabase, viewModel, viewModelLikes)
+                    MyBar(likesRepository,supabase, viewModel)
                 }
             }
         }
@@ -141,23 +146,20 @@ class MainActivity : ComponentActivity() {
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter", "UnusedCrossfadeTargetStateParameter")
 @Composable
 fun MyBar(
+    likesRepository: LikesRepository,
     supabase: SupabaseClient,
-    viewModel: CurrentUserViewModel,
-    viewModelLikes: LikesRoomViewModel
+    viewModel: CurrentUserViewModel
     ) {
 
 
     var selectedItem by remember { mutableStateOf(0) }
-//    var currentSongLabel by remember { mutableStateOf<String?>(null) }
-//    var currentSongWriter by remember { mutableStateOf<String?>(null) }
-//    var currentSongIsLiked by remember { mutableStateOf<Boolean>(false) }
-//    var currentTrack_Id by remember { mutableStateOf<String?>(null) }
-//    var currentTrackUrl by remember { mutableStateOf<String?>(null) }
-//    var currentTrackCover by remember { mutableStateOf<String?>(null) }
+
     val playerViewModel: PlayerViewModel = viewModel()
     val currentTrack by playerViewModel.currentTrack.collectAsState()
 
-    var currentUserId by remember { mutableStateOf<String?>(null) }
+    val currentUser by viewModel.user.collectAsState()
+
+    val currentUserId = currentUser?.id
 
     val stateHolder = rememberSaveableStateHolder()
 
@@ -165,11 +167,6 @@ fun MyBar(
 
     val libraryStackState = rememberSaveableScreenStack(initialRoute = "library")
 
-
-    viewModel.user.value?.id?.let{
-        currentUserId = it
-        Log.d("RoomCurUID", it)
-    }
 
     val hazeState = remember {
         HazeState()
@@ -187,24 +184,25 @@ fun MyBar(
         colors = listOf(Color.Black.copy(alpha = 0.85f), Color.Black)
     )
 
+    val likesViewModel: LikesViewModel? = currentUserId?.let {
+        viewModel(
+            key = "likes_$it",
+            factory = LikesViewModelFactory(
+            likesRepository,
+            it
+            )
+        )
+    }
+
+
     Scaffold(
         bottomBar = {
             Column(modifier = Modifier.zIndex(1f)) {
-//                currentSongLabel?.let {
                     PlayBox(
-//                        songLabel = it,
-//                        songWriter = currentSongWriter ?: "",
                         hazeState,
                         playerViewModel,
-//                        track_id = currentTrack_Id,
-                        supabase = supabase,
-//                        isLiked = currentSongIsLiked,
-                        onToggleLike = { currentTrack!!.isLiked = currentTrack!!.isLiked },
-                        viewModelLikes = viewModelLikes,
-//                        currentTrackUrl = currentTrackUrl.toString(),
-//                        currentTrackCover = currentTrackCover.toString()
+                        likesViewModel = likesViewModel
                     )
-//                }
                 NavigationBar(
                     containerColor = Color.Transparent, // Прозрачный фон для контейнера
                     modifier = Modifier
@@ -279,19 +277,16 @@ fun MyBar(
                                 },
                                 supabase = supabase,
                                 hazeState = hazeState,
-                                viewModelLikes = viewModelLikes,
-                                userID = currentUserId
+                                likesViewModel = likesViewModel
                             )
 
                             3 -> Library(
+                                likesViewModel = likesViewModel,
                                 onTrackSelected = { track ->
                                     playerViewModel.playTrack(track)
                                 },
                                 hazeState,
-                                supabase = supabase,
-                                userID = currentUserId,
                                 libraryStackState,
-                                viewModelLikes
                             )
 
                             4 -> UpgradeScreen(hazeState = hazeState)

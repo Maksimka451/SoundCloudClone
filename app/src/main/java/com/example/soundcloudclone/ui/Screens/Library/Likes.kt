@@ -25,7 +25,6 @@ import androidx.compose.ui.zIndex
 import com.example.soundcloudclone.ui.Models.AppBars.AppBar
 import com.example.soundcloudclone.R
 import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
-import com.example.soundcloudclone.ui.Models.RoomModels.LikesRoomViewModel
 import com.example.soundcloudclone.ui.Models.SongListNew
 import com.example.soundcloudclone.ui.Models.SongsList
 import com.example.soundcloudclone.ui.theme.JetnewsTheme
@@ -37,12 +36,10 @@ import io.github.jan.supabase.SupabaseClient
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 public fun Likes(
+    likesViewModel: LikesViewModel,
     onTrackSelected: (TrackUiModel) -> Unit,
     onBack: () -> Unit,
     hazeState: HazeState,
-    supabase: SupabaseClient,
-    userID: String?,
-    viewModelLikes: LikesRoomViewModel
 ){
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -64,11 +61,9 @@ public fun Likes(
                 contentAlignment = Alignment.BottomCenter
             ) {
                 SongListNew(
+                    likesViewModel = likesViewModel,
                     onTrackSelected = onTrackSelected,
-                    supabase = supabase,
                     hazeState = hazeState,
-                    userID,
-                    viewModelLikes
                 )
             }
         },
