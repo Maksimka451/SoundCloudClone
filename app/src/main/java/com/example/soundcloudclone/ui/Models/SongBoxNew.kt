@@ -42,13 +42,14 @@ import com.example.soundcloudclone.AudioPlayer.AudioPlayer
 import com.example.soundcloudclone.room.entities.LikeEntity
 import com.example.soundcloudclone.ui.Models.AppBars.PlayingEqualizer
 import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
+import com.example.soundcloudclone.ui.Models.SupabaseClasses.LikedTrack
 
 @Composable
 public fun SongBoxNew(
     onTrackSelected: (TrackUiModel) -> Unit,
     currentMediaItem: MediaItem?,
     isPlaying: Boolean,
-    track: LikeEntity
+    track: LikedTrack
 ) {
 
 
@@ -56,8 +57,8 @@ public fun SongBoxNew(
     val amountOfTime = "2:36" // временно
     val amountOfListeners = "357K" // временно
 
-    val isCurrentTrack by remember(track.audio_url, currentMediaItem) {
-        mutableStateOf(track.audio_url == currentMediaItem?.localConfiguration?.uri?.toString())
+    val isCurrentTrack by remember(track.tracks.audio_url, currentMediaItem) {
+        mutableStateOf(track.tracks.audio_url == currentMediaItem?.localConfiguration?.uri?.toString())
     }
 
 
@@ -69,22 +70,22 @@ public fun SongBoxNew(
             .clickable {
                 onTrackSelected(
                     TrackUiModel(
-                        id = track.trackId,
-                        title = track.title,
-                        artist = track.artist_nickname,
-                        audioUrl = track.audio_url,
-                        coverUrl = track.cover_url,
+                        id = track.track_id!!,
+                        title = track.tracks.title,
+                        artist = track.tracks.users.nickname,
+                        audioUrl = track.tracks.audio_url!!,
+                        coverUrl = track.tracks.cover_url!!,
                         isLiked = !isLiked
                     )
                 )
 
                 val mediaItem = MediaItem.Builder()
-                    .setUri(track.audio_url)
+                    .setUri(track.tracks.audio_url)
                     .setMediaMetadata(
                         MediaMetadata.Builder()
-                            .setTitle(track.title)
-                            .setArtist(track.artist_nickname)
-                            .setArtworkUri(track.cover_url.toUri())
+                            .setTitle(track.tracks.title)
+                            .setArtist(track.tracks.users.nickname)
+                            .setArtworkUri(track.tracks.cover_url.toUri())
                             .build()
                     )
                     .build()
@@ -100,8 +101,8 @@ public fun SongBoxNew(
                 .clip(RoundedCornerShape(10.dp))
         ){
 
-            println("THIS IS IMAGE ${track.cover_url}")
-            NetworkImage(url = track.cover_url)
+            println("THIS IS IMAGE ${track.tracks.cover_url}")
+            NetworkImage(url = track.tracks.cover_url!!)
 
 
             if (isCurrentTrack) {
@@ -124,7 +125,7 @@ public fun SongBoxNew(
             modifier = Modifier.padding(horizontal = 12.dp)
         ) {
 
-            Text(text = track.title,
+            Text(text = track.tracks.title,
                 style = MaterialTheme.typography.displaySmall.copy(
                     fontWeight = FontWeight.W500
                 ),
@@ -136,7 +137,7 @@ public fun SongBoxNew(
 
 
             Text(
-                text = track.artist_nickname,
+                text = track.tracks.users.nickname,
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = FontWeight.Medium
                 ),

@@ -7,6 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.example.soundcloudclone.room.entities.LikeEntity
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface LikeDao {
@@ -16,6 +17,9 @@ interface LikeDao {
 
     @Query("SELECT * FROM likes WHERE user_id = :userId")
     suspend fun getLikesForUser( userId: String): List<LikeEntity>?
+
+    @Query("SELECT EXISTS(SELECT 1 FROM likes WHERE track_id = :trackId)")
+    fun isTrackLiked(trackId: String): Flow<Boolean>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLikesForUser(likes: List<LikeEntity>)

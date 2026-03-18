@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.cachedIn
 import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
 import com.example.soundcloudclone.ui.Models.SupabaseClasses.LikedTrack
 import com.example.soundcloudclone.ui.Models.SupabaseClasses.LikesDatabase
@@ -14,8 +15,10 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Columns
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.any
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
@@ -26,7 +29,12 @@ class LikesViewModel(
 
 ) : ViewModel() {
 
-    val likedTracks = repository.likes
+    val likedTracks = repository
+        .getLikedTracksPager(userId)
+        .cachedIn(viewModelScope)
+
+    private val _likedIds = MutableStateFlow<Set<String>>(emptySet())
+    val likedIds: StateFlow<Set<String>> = _likedIds
 
     val listState = LazyListState()
 
@@ -34,10 +42,16 @@ class LikesViewModel(
 
         viewModelScope.launch {
 
-            Log.d("Likes2", likedTracks.value.toString())
+            //Log.d("Likes2", likedTracks.value.toString())
             Log.d("Likes2", "USERID = $userId")
             repository.loadLikes(userId)
-            Log.d("Likes2", likedTracks.value.toString())
+            //Log.d("Likes2", likedTracks.value.toString())
+
+            repository.likes.collect { list ->
+
+                _likedIds.value = list.map { it.trackId }.toSet()
+
+            }
         }
 
     }
@@ -52,11 +66,8 @@ class LikesViewModel(
 
     }
 
-    fun isTrackLiked(trackId: String?): Boolean {
 
-        return likedTracks.value.any {
-            it.trackId == trackId
-        }
-
+    fun isTrackLiked(trackId: String): Boolean {
+        return _likedIds.value.contains(trackId)
     }
 }

@@ -1,6 +1,9 @@
 package com.example.soundcloudclone.ui.Screens.Library
 
 import android.util.Log
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
 import com.example.soundcloudclone.room.RoomLikesRepository
 import com.example.soundcloudclone.room.entities.LikeEntity
 import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
@@ -9,6 +12,7 @@ import com.example.soundcloudclone.ui.Models.SupabaseClasses.LikesDatabase
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Columns
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -134,5 +138,27 @@ class LikesRepository(
 
             _likes.value = _likes.value + entity
         }
+    }
+
+    fun getLikedTracksPager(userId: String): Flow<PagingData<LikedTrack>> {
+
+        return Pager(
+
+            config = PagingConfig(
+                pageSize = 20,
+                prefetchDistance = 5,
+                enablePlaceholders = false
+            ),
+
+            pagingSourceFactory = {
+                LikesPagingSource(supabase, userId)
+            }
+
+        ).flow
+
+    }
+
+    fun isTrackLiked(trackId: String): Flow<Boolean> {
+        return roomRepository.isTrackLiked(trackId)
     }
 }

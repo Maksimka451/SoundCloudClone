@@ -70,6 +70,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.10.2")
     implementation("com.github.skydoves:cloudy:0.2.3")
     implementation("androidx.navigation:navigation-compose:2.7.0")
+    implementation("androidx.paging:paging-runtime:3.3.0")
+    implementation("androidx.paging:paging-compose:3.3.0")
     implementation(platform("io.github.jan-tennert.supabase:bom:3.1.1"))
     implementation(libs.postgrest.kt)
     implementation("androidx.core:core-splashscreen:1.0.0")

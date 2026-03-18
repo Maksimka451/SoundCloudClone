@@ -6,15 +6,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.paging.LoadState
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.soundcloudclone.AudioPlayer.AudioPlayer
 import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
+import com.example.soundcloudclone.ui.Models.SupabaseClasses.LikedTrack
 import com.example.soundcloudclone.ui.Screens.Library.LikesViewModel
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
@@ -28,15 +35,19 @@ fun SongListNew(
 ) {
 
 
-    val serverLikedTracks by likesViewModel.likedTracks.collectAsState()
+    val serverLikedTracks = likesViewModel.likedTracks.collectAsLazyPagingItems()
     val listState = likesViewModel.listState
 
     val currentMediaItem by AudioPlayer.currentMediaItem.collectAsState()
     val isPlaying by AudioPlayer.isPlaying.collectAsState()
 
+    val cache = remember {
+        mutableStateListOf<LikedTrack>()
+    }
 
-    LaunchedEffect(serverLikedTracks) {
-        Log.d("Likes1", serverLikedTracks.toString())
+    LaunchedEffect(serverLikedTracks.itemSnapshotList) {
+        cache.clear()
+        cache.addAll(serverLikedTracks.itemSnapshotList.items)
     }
 
     Log.d("Likes1", serverLikedTracks.toString())
@@ -52,8 +63,8 @@ fun SongListNew(
         state = listState
     ) {
         items(
-            serverLikedTracks,
-            key = {it.trackId},
+            cache,
+            key = {it.track_id!!},
             contentType = {"track"}
         ) { track ->
             SongBoxNew(
@@ -62,6 +73,15 @@ fun SongListNew(
                 isPlaying,
                 track
             )
+
+        }
+
+        if (serverLikedTracks.loadState.append is LoadState.Loading) {
+            item {
+                CircularProgressIndicator(
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
         }
     }
 }

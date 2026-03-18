@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -20,8 +21,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,10 +34,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.paging.LoadState
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.soundcloudclone.AudioPlayer.AudioPlayer
 import com.example.soundcloudclone.R
 import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
 import com.example.soundcloudclone.ui.Models.SongBoxSearch
+import com.example.soundcloudclone.ui.Models.SupabaseClasses.TrackWithUsername
 import com.example.soundcloudclone.ui.Screens.Library.LikesViewModel
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
@@ -54,9 +61,22 @@ fun SearchScreen(
 
     val currentMediaItem by AudioPlayer.currentMediaItem.collectAsState()
     val isPlaying by AudioPlayer.isPlaying.collectAsState()
+    val likedIds by likesViewModel?.likedIds!!.collectAsState()
 
 
-    val tracks = viewModel.tracks
+    val pagingItems = viewModel.tracks.collectAsLazyPagingItems()
+
+    val cache = remember {
+        mutableStateListOf<TrackWithUsername>()
+    }
+
+    LaunchedEffect(pagingItems.itemSnapshotList) {
+
+        cache.clear()
+        cache.addAll(pagingItems.itemSnapshotList.items)
+
+    }
+
     val searchQuery = viewModel.searchQuery
     val listState = viewModel.listState
 
@@ -89,11 +109,11 @@ fun SearchScreen(
                     state = listState
                 ) {
                     items(
-                        tracks,
+                        cache,
                         key = {it.id!!},
                         contentType = {"track"}
                     ) { track ->
-                        val isLiked = likesViewModel!!.isTrackLiked(track.id)
+                        val isLiked = likedIds.contains(track.id)
                         SongBoxSearch(
                             onTrackSelected = onTrackSelected,
                             isLiked = isLiked,
@@ -101,6 +121,14 @@ fun SearchScreen(
                             isPlaying,
                             track
                         )
+                    }
+
+                    if (pagingItems.loadState.append is LoadState.Loading) {
+                        item {
+                            CircularProgressIndicator(
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
                     }
                 }
             }
