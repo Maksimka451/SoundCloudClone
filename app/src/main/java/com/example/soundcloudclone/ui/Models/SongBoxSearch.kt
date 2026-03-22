@@ -87,19 +87,6 @@ public fun SongBoxSearch(
                 indication = null,
                 onClick = {
                     playerViewModel.playTrack(trackUiModel)
-
-//                    val mediaItem = MediaItem.Builder()
-//                        .setUri(track.audio_url)
-//                        .setMediaMetadata(
-//                            MediaMetadata.Builder()
-//                                .setTitle(track.title)
-//                                .setArtist(track.users.nickname)
-//                                .setArtworkUri(track.cover_url?.toUri())
-//                                .build()
-//                        )
-//                        .build()
-//
-//                    AudioPlayer.play(mediaItem)
                 }
             )
 

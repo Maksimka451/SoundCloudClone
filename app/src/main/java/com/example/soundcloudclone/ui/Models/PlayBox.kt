@@ -29,6 +29,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,13 +58,15 @@ import dev.chrisbanes.haze.hazeEffect
 fun PlayBox(
     hazeState: HazeState,
     playerViewModel: PlayerViewModel,
-    likesViewModel: LikesViewModel?
+    likesViewModel: LikesViewModel?,
+    onLikeClicked: (Boolean) -> Unit
 ) {
     val rawProgress by playerViewModel.progress.collectAsState()
     val animatedProgress by animateFloatAsState(targetValue = rawProgress, label = "progress")
     val track by playerViewModel.currentTrack.collectAsState()
 
-    val likedIds by likesViewModel?.likedIds!!.collectAsState()
+    val likedIds by (likesViewModel?.likedIds?.collectAsState(initial = emptySet())
+        ?: remember { mutableStateOf(emptySet()) })
 
     val isLiked = track?.id?.let { likedIds.contains(it) } ?: false
 
@@ -203,7 +207,10 @@ fun PlayBox(
                     Spacer(modifier = Modifier.size(height = 5.dp, width = 1.dp))
                 }
                 IconButton(onClick = {
-                    likesViewModel.toggleLike(
+
+                    val willBeLiked = !isLiked
+
+                    likesViewModel?.toggleLike(
                         TrackUiModel(
                             id = track!!.id ?: return@IconButton,
                             title = track!!.title,
@@ -213,6 +220,9 @@ fun PlayBox(
                             isLiked = track!!.isLiked
                         )
                     )
+
+                    onLikeClicked(willBeLiked)
+
                 }, content = {
                     Icon(
                         imageVector = if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,

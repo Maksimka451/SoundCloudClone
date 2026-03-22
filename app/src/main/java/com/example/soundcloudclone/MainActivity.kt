@@ -16,6 +16,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -26,8 +28,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -55,6 +59,7 @@ import com.example.soundcloudclone.ui.Models.PlayerViewModel.PlayerViewModel
 import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
 import com.example.soundcloudclone.ui.Models.RoomModels.CurrentUserViewModel
 import com.example.soundcloudclone.ui.Models.RoomModels.CurrentUserViewModelFactory
+import com.example.soundcloudclone.ui.Models.SavedToast
 import com.example.soundcloudclone.ui.Models.Swipe.rememberSaveableScreenStack
 import com.example.soundcloudclone.ui.Screens.HomeScreen
 import com.example.soundcloudclone.ui.Screens.Library.Library
@@ -176,6 +181,9 @@ fun MyBar(
         HazeState()
     }
 
+    var toastEvent by remember { mutableIntStateOf(0) }
+    var toastMessage by remember { mutableStateOf("") }
+
     val items = listOf(
         BottomNavItem("Home", R.drawable.home),
         BottomNavItem("Feed", R.drawable.stack),
@@ -208,100 +216,125 @@ fun MyBar(
     CompositionLocalProvider(
         LocalPlayerViewModel provides playerViewModel
     ) {
-        Scaffold(
-            bottomBar = {
-                Column(modifier = Modifier.zIndex(1f)) {
-                    if (likesViewModel != null) {
-                        PlayBox(
-                            hazeState,
-                            playerViewModel,
-                            likesViewModel = likesViewModel
-                        )
-                    }
-                    NavigationBar(
-                        containerColor = Color.Transparent, // Прозрачный фон для контейнера
-                        modifier = Modifier
-                            .background(gradientBrush),
-                        contentColor = Color.Black
-                    ) {
-                        items.forEachIndexed { index, item ->
-                            NavigationBarItem(
-                                selected = selectedItem == index,
-                                onClick = { selectedItem = index },
-                                icon = {
-                                    Image(
-                                        painter = painterResource(id = item.icon),
-                                        contentDescription = item.label,
-                                        modifier = Modifier.size(width = 25.dp, height = 25.dp)
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = item.label,
-                                        style = TextStyle(
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.W300
-                                        ),
-                                    )
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = Color.White,
-                                    unselectedIconColor = Color.Gray,
-                                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                                    unselectedTextColor = Color.White.copy(0.6f)
-                                )
+        Box(modifier = Modifier.fillMaxSize()) {
+            Scaffold(
+                bottomBar = {
+                    Column(modifier = Modifier.zIndex(1f)) {
+                        if (likesViewModel != null) {
+                            PlayBox(
+                                hazeState,
+                                playerViewModel,
+                                likesViewModel = likesViewModel,
+                                onLikeClicked = { isLikedNow ->
+                                    toastMessage = if (isLikedNow) {
+                                        "Saved to library"
+                                    } else {
+                                        "Removed from library"
+                                    }
+                                    toastEvent++
+                                }
                             )
                         }
-                    }
-                }
-            }
-        )
-        {
-            //Внутренний контент
-            Box(
-                modifier = Modifier.zIndex(0f)
-            ) {
-
-                tabs.forEach { tab ->
-                    val visible = selectedItem == tab
-                    stateHolder.SaveableStateProvider(key = tab) {
-                        AnimatedVisibility(
-                            visible = visible,
-                            enter = EnterTransition.None,
-                            exit = ExitTransition.None
+                        NavigationBar(
+                            containerColor = Color.Transparent, // Прозрачный фон для контейнера
+                            modifier = Modifier
+                                .background(gradientBrush),
+                            contentColor = Color.Black
                         ) {
-                            when (tab) {
-                                0 -> HomeScreenFull(
-                                    hazeState = hazeState,
-                                    supabase = supabase,
-                                    viewModel = viewModel
+                            items.forEachIndexed { index, item ->
+                                NavigationBarItem(
+                                    selected = selectedItem == index,
+                                    onClick = { selectedItem = index },
+                                    icon = {
+                                        Image(
+                                            painter = painterResource(id = item.icon),
+                                            contentDescription = item.label,
+                                            modifier = Modifier.size(width = 25.dp, height = 25.dp)
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = item.label,
+                                            style = TextStyle(
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.W300
+                                            ),
+                                        )
+                                    },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = Color.White,
+                                        unselectedIconColor = Color.Gray,
+                                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                                        unselectedTextColor = Color.White.copy(0.6f)
+                                    )
                                 )
-
-                                1 -> FeedScreen(
-
-                                )
-
-                                2 -> SearchScreen(
-                                    hazeState = hazeState,
-                                    likesViewModel = likesViewModel,
-                                    searchViewModel = searchViewModel
-                                )
-
-                                3 -> Library(
-                                    likesViewModel = likesViewModel,
-                                    hazeState,
-                                    libraryStackState,
-                                )
-
-                                4 -> UpgradeScreen(hazeState = hazeState)
                             }
                         }
                     }
                 }
+            )
+            {
+                //Внутренний контент
+                Box(
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Box(
+                        modifier = Modifier.zIndex(0f)
+                    ) {
+
+                        tabs.forEach { tab ->
+                            val visible = selectedItem == tab
+                            stateHolder.SaveableStateProvider(key = tab) {
+                                AnimatedVisibility(
+                                    visible = visible,
+                                    enter = EnterTransition.None,
+                                    exit = ExitTransition.None
+                                ) {
+                                    when (tab) {
+                                        0 -> HomeScreenFull(
+                                            hazeState = hazeState,
+                                            supabase = supabase,
+                                            viewModel = viewModel
+                                        )
+
+                                        1 -> FeedScreen(
+
+                                        )
+
+                                        2 -> SearchScreen(
+                                            hazeState = hazeState,
+                                            likesViewModel = likesViewModel,
+                                            searchViewModel = searchViewModel
+                                        )
+
+                                        3 -> Library(
+                                            likesViewModel = likesViewModel,
+                                            hazeState,
+                                            libraryStackState,
+                                        )
+
+                                        4 -> UpgradeScreen(hazeState = hazeState)
+                                    }
+                                }
+                            }
+                        }
 
 
+                    }
+                }
             }
+            SavedToast(
+                eventKey = toastEvent,
+                text = toastMessage,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .zIndex(100f)
+                    .navigationBarsPadding()
+                    .padding(bottom = 88.dp),
+            )
         }
+
+
     }
 }
 

@@ -86,6 +86,7 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.7.1")
     implementation("androidx.media3:media3-ui:1.7.1")
     implementation("androidx.media3:media3-session:1.7.1")
+    implementation("androidx.compose.foundation:foundation-layout:1.10.5")
     implementation(libs.firebase.firestore.ktx)
     implementation(libs.androidx.room.common)
     implementation(libs.androidx.room.runtime)
