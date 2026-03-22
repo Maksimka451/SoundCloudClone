@@ -37,7 +37,6 @@ import io.github.jan.supabase.SupabaseClient
 @Composable
 public fun Likes(
     likesViewModel: LikesViewModel,
-    onTrackSelected: (TrackUiModel) -> Unit,
     onBack: () -> Unit,
     hazeState: HazeState,
 ){
@@ -62,7 +61,6 @@ public fun Likes(
             ) {
                 SongListNew(
                     likesViewModel = likesViewModel,
-                    onTrackSelected = onTrackSelected,
                     hazeState = hazeState,
                 )
             }

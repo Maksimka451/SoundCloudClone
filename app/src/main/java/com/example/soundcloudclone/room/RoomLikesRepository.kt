@@ -14,8 +14,8 @@ class RoomLikesRepository(private val dao: LikeDao) {
         return dao.getLikesForUser(userId)
     }
 
-    suspend fun deleteLikesForUser(like: LikeEntity) {
-        dao.deleteLike(like)
+    suspend fun deleteByTrackId(trackId: String) {
+        dao.deleteByTrackId(trackId)
     }
 
     fun isTrackLiked(trackId: String): Flow<Boolean> {

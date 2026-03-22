@@ -2,6 +2,7 @@ package com.example.soundcloudclone.ui.Models
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,12 +41,12 @@ import androidx.media3.common.MediaMetadata
 import coil3.compose.AsyncImage
 import com.example.soundcloudclone.AudioPlayer.AudioPlayer
 import com.example.soundcloudclone.ui.Models.AppBars.PlayingEqualizer
+import com.example.soundcloudclone.ui.Models.PlayerViewModel.LocalPlayerViewModel
 import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
 import com.example.soundcloudclone.ui.Models.SupabaseClasses.TrackWithUsername
 
 @Composable
 public fun SongBoxSearch(
-    onTrackSelected: (TrackUiModel) -> Unit,
     isLiked: Boolean,
     currentMediaItem: MediaItem?,
     isPlaying: Boolean,
@@ -58,38 +60,49 @@ public fun SongBoxSearch(
     val amountOfTime = "2:36"
     val amountOfListeners = "357K"
 
+    val playerViewModel = LocalPlayerViewModel.current
+
+    val trackUiModel = remember(track, isLiked) {
+        TrackUiModel(
+            id = track.id ?: return@remember null,
+            title = track.title ?: "",
+            artist = track.users.nickname,
+            audioUrl = track.audio_url ?: "",
+            coverUrl = track.cover_url ?: "",
+            isLiked = isLiked
+        )
+    }
+
+    if (trackUiModel == null) return
+
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 20.dp)
             .clip(RoundedCornerShape(10.dp))
-            .clickable {
-                onTrackSelected(
-                    TrackUiModel(
-                        id = track.id!!,
-                        title = track.title!!,
-                        artist = track.users.nickname,
-                        audioUrl = track.audio_url!!,
-                        coverUrl = track.cover_url!!,
-                        isLiked = isLiked
-                    )
-                )
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+//                indication = ripple(),
+                indication = null,
+                onClick = {
+                    playerViewModel.playTrack(trackUiModel)
 
-                val mediaItem = MediaItem.Builder()
-                    .setUri(track.audio_url)
-                    .setMediaMetadata(
-                        MediaMetadata.Builder()
-                            .setTitle(track.title)
-                            .setArtist(track.users.nickname)
-                            .setArtworkUri(track.cover_url.toUri())
-                            .build()
-                    )
-                    .build()
+//                    val mediaItem = MediaItem.Builder()
+//                        .setUri(track.audio_url)
+//                        .setMediaMetadata(
+//                            MediaMetadata.Builder()
+//                                .setTitle(track.title)
+//                                .setArtist(track.users.nickname)
+//                                .setArtworkUri(track.cover_url?.toUri())
+//                                .build()
+//                        )
+//                        .build()
+//
+//                    AudioPlayer.play(mediaItem)
+                }
+            )
 
-                AudioPlayer.play(mediaItem)
-
-            }
     ) {
 
         Box(

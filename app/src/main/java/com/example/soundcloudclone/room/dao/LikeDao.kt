@@ -26,4 +26,7 @@ interface LikeDao {
 
     @Delete
     suspend fun deleteLike(like: LikeEntity)
+
+    @Query("DELETE FROM likes WHERE track_id = :trackId")
+    suspend fun deleteByTrackId(trackId: String)
 }

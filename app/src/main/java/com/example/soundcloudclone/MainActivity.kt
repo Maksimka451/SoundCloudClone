@@ -25,6 +25,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +50,7 @@ import com.example.soundcloudclone.room.CurrentUserRepository
 import com.example.soundcloudclone.room.RoomLikesRepository
 import com.example.soundcloudclone.room.entities.UserEntity
 import com.example.soundcloudclone.ui.Models.PlayBox
+import com.example.soundcloudclone.ui.Models.PlayerViewModel.LocalPlayerViewModel
 import com.example.soundcloudclone.ui.Models.PlayerViewModel.PlayerViewModel
 import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
 import com.example.soundcloudclone.ui.Models.RoomModels.CurrentUserViewModel
@@ -61,6 +63,8 @@ import com.example.soundcloudclone.ui.Screens.Library.LikesViewModel
 import com.example.soundcloudclone.ui.Screens.Library.LikesViewModelFactory
 import com.example.soundcloudclone.ui.theme.JetnewsTheme
 import com.example.soundcloudclone.ui.Screens.Search.SearchScreen
+import com.example.soundcloudclone.ui.Screens.Search.SearchViewModel
+import com.example.soundcloudclone.ui.Screens.Search.SearchViewModelFactory
 import com.example.soundcloudclone.ui.Screens.UpgradeScreen
 import dev.chrisbanes.haze.HazeState
 import io.github.jan.supabase.SupabaseClient
@@ -188,120 +192,121 @@ fun MyBar(
         viewModel(
             key = "likes_$it",
             factory = LikesViewModelFactory(
-            likesRepository,
-            it
+                likesRepository,
+                it
             )
         )
     }
 
+    val searchViewModel: SearchViewModel =
+        viewModel(
+            factory = SearchViewModelFactory(supabase)
+        )
 
-    Scaffold(
-        bottomBar = {
-            Column(modifier = Modifier.zIndex(1f)) {
-                    PlayBox(
-                        hazeState,
-                        playerViewModel,
-                        likesViewModel = likesViewModel
-                    )
-                NavigationBar(
-                    containerColor = Color.Transparent, // Прозрачный фон для контейнера
-                    modifier = Modifier
-                        .background(gradientBrush),
-                    contentColor = Color.Black
-                ) {
-                    items.forEachIndexed { index, item ->
-                        NavigationBarItem(
-                            selected = selectedItem == index,
-                            onClick = { selectedItem = index },
-                            icon = {
-                                Image(
-                                    painter = painterResource(id = item.icon),
-                                    contentDescription = item.label,
-                                    modifier = Modifier.size(width = 25.dp, height = 25.dp)
-                                )
-                            },
-                            label = {
-                                Text(
-                                    text = item.label,
-                                    style = TextStyle(
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.W300
-                                    ),
-                                )
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Color.White,
-                                unselectedIconColor = Color.Gray,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                unselectedTextColor = Color.White.copy(0.6f)
-                            )
+
+
+    CompositionLocalProvider(
+        LocalPlayerViewModel provides playerViewModel
+    ) {
+        Scaffold(
+            bottomBar = {
+                Column(modifier = Modifier.zIndex(1f)) {
+                    if (likesViewModel != null) {
+                        PlayBox(
+                            hazeState,
+                            playerViewModel,
+                            likesViewModel = likesViewModel
                         )
                     }
-                }
-            }
-        }
-    )
-    {
-        //Внутренний контент
-        Box(
-            modifier = Modifier.zIndex(0f)
-        ) {
-
-            tabs.forEach{ tab ->
-                val visible = selectedItem == tab
-                stateHolder.SaveableStateProvider(key = tab) {
-                    AnimatedVisibility(
-                        visible = visible,
-                        enter = EnterTransition.None,
-                        exit = ExitTransition.None
+                    NavigationBar(
+                        containerColor = Color.Transparent, // Прозрачный фон для контейнера
+                        modifier = Modifier
+                            .background(gradientBrush),
+                        contentColor = Color.Black
                     ) {
-                        when (tab) {
-                            0 -> HomeScreenFull(
-                                onTrackSelected = { track ->
-                                    playerViewModel.playTrack(track)
+                        items.forEachIndexed { index, item ->
+                            NavigationBarItem(
+                                selected = selectedItem == index,
+                                onClick = { selectedItem = index },
+                                icon = {
+                                    Image(
+                                        painter = painterResource(id = item.icon),
+                                        contentDescription = item.label,
+                                        modifier = Modifier.size(width = 25.dp, height = 25.dp)
+                                    )
                                 },
-                                hazeState = hazeState,
-                                supabase = supabase,
-                                viewModel = viewModel
-                            )
-
-                            1 -> FeedScreen(
-                                onTrackSelected = { track ->
-                                    playerViewModel.playTrack(track)
-                                }
-                            )
-
-                            2 -> SearchScreen(
-                                onTrackSelected = { track  ->
-                                    playerViewModel.playTrack(track)
+                                label = {
+                                    Text(
+                                        text = item.label,
+                                        style = TextStyle(
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.W300
+                                        ),
+                                    )
                                 },
-                                supabase = supabase,
-                                hazeState = hazeState,
-                                likesViewModel = likesViewModel
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = Color.White,
+                                    unselectedIconColor = Color.Gray,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    unselectedTextColor = Color.White.copy(0.6f)
+                                )
                             )
-
-                            3 -> Library(
-                                likesViewModel = likesViewModel,
-                                onTrackSelected = { track ->
-                                    playerViewModel.playTrack(track)
-                                },
-                                hazeState,
-                                libraryStackState,
-                            )
-
-                            4 -> UpgradeScreen(hazeState = hazeState)
                         }
                     }
                 }
             }
+        )
+        {
+            //Внутренний контент
+            Box(
+                modifier = Modifier.zIndex(0f)
+            ) {
+
+                tabs.forEach { tab ->
+                    val visible = selectedItem == tab
+                    stateHolder.SaveableStateProvider(key = tab) {
+                        AnimatedVisibility(
+                            visible = visible,
+                            enter = EnterTransition.None,
+                            exit = ExitTransition.None
+                        ) {
+                            when (tab) {
+                                0 -> HomeScreenFull(
+                                    hazeState = hazeState,
+                                    supabase = supabase,
+                                    viewModel = viewModel
+                                )
+
+                                1 -> FeedScreen(
+
+                                )
+
+                                2 -> SearchScreen(
+                                    hazeState = hazeState,
+                                    likesViewModel = likesViewModel,
+                                    searchViewModel = searchViewModel
+                                )
+
+                                3 -> Library(
+                                    likesViewModel = likesViewModel,
+                                    hazeState,
+                                    libraryStackState,
+                                )
+
+                                4 -> UpgradeScreen(hazeState = hazeState)
+                            }
+                        }
+                    }
+                }
 
 
+            }
         }
     }
 }
 
 @Composable
-fun HomeScreenFull(onTrackSelected: (TrackUiModel) -> Unit, hazeState: HazeState, supabase: SupabaseClient, viewModel: CurrentUserViewModel) {
+fun HomeScreenFull(hazeState: HazeState, supabase: SupabaseClient, viewModel: CurrentUserViewModel) {
     JetnewsTheme {
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -314,7 +319,7 @@ fun HomeScreenFull(onTrackSelected: (TrackUiModel) -> Unit, hazeState: HazeState
 }
 
 @Composable
-fun FeedScreen(onTrackSelected: (TrackUiModel) -> Unit) {
+fun FeedScreen() {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center

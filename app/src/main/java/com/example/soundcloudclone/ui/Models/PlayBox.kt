@@ -51,7 +51,6 @@ import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 
-//ОСНОВНОЙ ВАРИАНТ
 @RequiresApi(Build.VERSION_CODES.S)
 @Composable
 fun PlayBox(
@@ -62,6 +61,11 @@ fun PlayBox(
     val rawProgress by playerViewModel.progress.collectAsState()
     val animatedProgress by animateFloatAsState(targetValue = rawProgress, label = "progress")
     val track by playerViewModel.currentTrack.collectAsState()
+
+    val likedIds by likesViewModel?.likedIds!!.collectAsState()
+
+    val isLiked = track?.id?.let { likedIds.contains(it) } ?: false
+
     if (track == null) return
 
     Log.d("PlayBox", "UI progress = $animatedProgress")
@@ -199,7 +203,7 @@ fun PlayBox(
                     Spacer(modifier = Modifier.size(height = 5.dp, width = 1.dp))
                 }
                 IconButton(onClick = {
-                    likesViewModel!!.toggleLike(
+                    likesViewModel.toggleLike(
                         TrackUiModel(
                             id = track!!.id ?: return@IconButton,
                             title = track!!.title,
@@ -211,9 +215,9 @@ fun PlayBox(
                     )
                 }, content = {
                     Icon(
-                        imageVector = if (track!!.isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                        imageVector = if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                         contentDescription = null,
-                        tint = if (track!!.isLiked) Color(0xFFff0f3c) else Color.White,
+                        tint = if (isLiked) Color(0xFFff0f3c) else Color.White,
                         modifier = Modifier.size(width = 25.dp, height = 25.dp)
                     )
                 })

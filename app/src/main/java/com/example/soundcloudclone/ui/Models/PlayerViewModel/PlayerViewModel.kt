@@ -1,5 +1,6 @@
 package com.example.soundcloudclone.ui.Models.PlayerViewModel
 
+import android.util.Log
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.media3.common.MediaItem
@@ -19,6 +20,10 @@ class PlayerViewModel : ViewModel() {
 
     fun playTrack(track: TrackUiModel) {
         _currentTrack.value = track
+
+        Log.d("PlayerVM", "title=${track.title}")
+        Log.d("PlayerVM", "audioUrl=${track.audioUrl}")
+        Log.d("PlayerVM", "coverUrl=${track.coverUrl}")
 
         val mediaItem = MediaItem.Builder()
             .setUri(track.audioUrl)

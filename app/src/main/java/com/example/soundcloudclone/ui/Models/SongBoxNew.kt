@@ -3,6 +3,7 @@ package com.example.soundcloudclone.ui.Models
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,14 +41,13 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import coil3.compose.AsyncImage
 import com.example.soundcloudclone.AudioPlayer.AudioPlayer
-import com.example.soundcloudclone.room.entities.LikeEntity
 import com.example.soundcloudclone.ui.Models.AppBars.PlayingEqualizer
+import com.example.soundcloudclone.ui.Models.PlayerViewModel.LocalPlayerViewModel
 import com.example.soundcloudclone.ui.Models.PlayerViewModel.TrackUiModel
 import com.example.soundcloudclone.ui.Models.SupabaseClasses.LikedTrack
 
 @Composable
 public fun SongBoxNew(
-    onTrackSelected: (TrackUiModel) -> Unit,
     currentMediaItem: MediaItem?,
     isPlaying: Boolean,
     track: LikedTrack
@@ -61,38 +62,48 @@ public fun SongBoxNew(
         mutableStateOf(track.tracks.audio_url == currentMediaItem?.localConfiguration?.uri?.toString())
     }
 
+    val playerViewModel = LocalPlayerViewModel.current
+
+    val trackUiModel = remember(track) {
+        TrackUiModel(
+            id = track.track_id ?: return@remember null,
+            title = track.tracks.title,
+            artist = track.tracks.users.nickname,
+            audioUrl = track.tracks.audio_url ?: "",
+            coverUrl = track.tracks.cover_url ?: "",
+            isLiked = isLiked
+        )
+    }
+
+    if (trackUiModel == null) return
+
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 20.dp)
             .clip(RoundedCornerShape(10.dp))
-            .clickable {
-                onTrackSelected(
-                    TrackUiModel(
-                        id = track.track_id!!,
-                        title = track.tracks.title,
-                        artist = track.tracks.users.nickname,
-                        audioUrl = track.tracks.audio_url!!,
-                        coverUrl = track.tracks.cover_url!!,
-                        isLiked = !isLiked
-                    )
-                )
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+//                indication = ripple(),
+                indication = null,
+                onClick = {
+                    playerViewModel.playTrack(trackUiModel)
 
-                val mediaItem = MediaItem.Builder()
-                    .setUri(track.tracks.audio_url)
-                    .setMediaMetadata(
-                        MediaMetadata.Builder()
-                            .setTitle(track.tracks.title)
-                            .setArtist(track.tracks.users.nickname)
-                            .setArtworkUri(track.tracks.cover_url.toUri())
-                            .build()
-                    )
-                    .build()
-
-                AudioPlayer.play(mediaItem)
-
-            }
+//                    val mediaItem = MediaItem.Builder()
+//                        .setUri(track.tracks.audio_url)
+//                        .setMediaMetadata(
+//                            MediaMetadata.Builder()
+//                                .setTitle(track.tracks.title)
+//                                .setArtist(track.tracks.users.nickname)
+//                                .setArtworkUri(track.tracks.cover_url?.toUri())
+//                                .build()
+//                        )
+//                        .build()
+//
+//                    AudioPlayer.play(mediaItem)
+                    }
+            )
     ) {
 
         Box(

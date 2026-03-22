@@ -21,7 +21,6 @@ import dev.chrisbanes.haze.HazeState
 @Composable
 fun Library(
     likesViewModel: LikesViewModel?,
-    onTrackSelected: (TrackUiModel) -> Unit,
     hazeState: HazeState,
     screenStackState: ScreenStackState,
 ) {
@@ -38,7 +37,6 @@ fun Library(
     ScreenRegistry.register("likes") { triggerBack ->
         Likes(
             likesViewModel = likesViewModel!!,
-            onTrackSelected = onTrackSelected,
             onBack = triggerBack,
             hazeState = hazeState
         )

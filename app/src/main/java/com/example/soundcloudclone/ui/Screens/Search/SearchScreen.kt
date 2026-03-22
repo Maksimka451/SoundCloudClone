@@ -25,7 +25,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,36 +51,37 @@ import io.github.jan.supabase.SupabaseClient
 
 @Composable
 fun SearchScreen(
-    onTrackSelected: (TrackUiModel) -> Unit,
-    supabase: SupabaseClient,
     hazeState: HazeState,
-    likesViewModel: LikesViewModel?
+    likesViewModel: LikesViewModel?,
+    searchViewModel: SearchViewModel
 ) {
-
-    val viewModel: SearchViewModel = viewModel(
-        factory = SearchViewModelFactory(supabase)
-    )
 
     val currentMediaItem by AudioPlayer.currentMediaItem.collectAsState()
     val isPlaying by AudioPlayer.isPlaying.collectAsState()
-    val likedIds by likesViewModel?.likedIds!!.collectAsState()
+    val likedIds by (likesViewModel?.likedIds?.collectAsState(initial = emptySet())
+        ?: remember { mutableStateOf(emptySet()) })
 
 
-    val pagingItems = viewModel.tracks.collectAsLazyPagingItems()
+    val pagingItems = searchViewModel.tracks.collectAsLazyPagingItems()
 
-    val cache = remember {
-        mutableStateListOf<TrackWithUsername>()
+    val searchQuery = searchViewModel.searchQuery
+    val listState = searchViewModel.listState
+
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        }.collect { (index, offset) ->
+            searchViewModel.lastVisibleItemIndex = index
+            searchViewModel.lastVisibleItemOffset = offset
+        }
     }
 
-    LaunchedEffect(pagingItems.itemSnapshotList) {
-
-        cache.clear()
-        cache.addAll(pagingItems.itemSnapshotList.items)
-
+    LaunchedEffect(Unit) {
+        listState.scrollToItem(
+            searchViewModel.lastVisibleItemIndex,
+            searchViewModel.lastVisibleItemOffset
+        )
     }
-
-    val searchQuery = viewModel.searchQuery
-    val listState = viewModel.listState
 
     Scaffold(
         containerColor = Color.Black,
@@ -86,7 +89,7 @@ fun SearchScreen(
             Column {
                 SearchBar(
                     query = searchQuery,
-                    onQueryChange = { viewModel.onSearchQueryChange(it) }
+                    onQueryChange = { searchViewModel.onSearchQueryChange(it) }
                 )
                 Spacer(modifier = Modifier.fillMaxWidth().height(10.dp))
                 HorizontalDivider(thickness = 0.5.dp, color = Color.Gray.copy(alpha = 0.5f))
@@ -109,13 +112,13 @@ fun SearchScreen(
                     state = listState
                 ) {
                     items(
-                        cache,
-                        key = {it.id!!},
+                        pagingItems.itemCount,
+                        key = { index -> pagingItems[index]?.id ?: index },
                         contentType = {"track"}
-                    ) { track ->
+                    ) { index ->
+                        val track = pagingItems[index] ?: return@items
                         val isLiked = likedIds.contains(track.id)
                         SongBoxSearch(
-                            onTrackSelected = onTrackSelected,
                             isLiked = isLiked,
                             currentMediaItem,
                             isPlaying,

@@ -33,6 +33,8 @@ class SearchViewModel(private val supabase: SupabaseClient) : ViewModel() {
         private set
 
     val listState = LazyListState()
+    var lastVisibleItemIndex = 0
+    var lastVisibleItemOffset = 0
 
     private val queryFlow = MutableStateFlow("")
 
@@ -43,8 +45,10 @@ class SearchViewModel(private val supabase: SupabaseClient) : ViewModel() {
 
             Pager(
                 config = PagingConfig(
-                    pageSize = 20,
-                    prefetchDistance = 5
+                    pageSize = NETWORK_PAGE_SIZE,
+                    prefetchDistance = 5,
+                    initialLoadSize = NETWORK_PAGE_SIZE,
+                    enablePlaceholders = false
                 ),
                 pagingSourceFactory = {
                     TracksPagingSource(supabase, query)
@@ -53,6 +57,10 @@ class SearchViewModel(private val supabase: SupabaseClient) : ViewModel() {
 
         }
         .cachedIn(viewModelScope)
+
+    init {
+        queryFlow.value = ""
+    }
 
     fun onSearchQueryChange(newQuery: String) {
         searchQuery = newQuery

@@ -1,5 +1,6 @@
 package com.example.soundcloudclone.ui.Screens.Search
 
+import android.util.Log
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.example.soundcloudclone.ui.Models.SupabaseClasses.TrackWithUsername
@@ -7,9 +8,12 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
+import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.util.stream.IntStream.range
+
+const val NETWORK_PAGE_SIZE = 20
 
 class TracksPagingSource(
     private val supabase: SupabaseClient,
@@ -19,7 +23,9 @@ class TracksPagingSource(
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, TrackWithUsername> {
 
         val page = params.key ?: 0
-        val pageSize = params.loadSize
+
+        val from = page * NETWORK_PAGE_SIZE
+        val to = from + NETWORK_PAGE_SIZE
 
         return try {
 
@@ -28,7 +34,11 @@ class TracksPagingSource(
                 supabase
                     .from("tracks")
                     .select(Columns.raw("*, users(nickname)")) {
-                        range(page * pageSize, page * pageSize + pageSize)
+                        order(
+                            column = "title",
+                            order = Order.ASCENDING
+                        )
+                        range(from.toLong()..to.toLong())
                     }
 
             } else {
@@ -37,8 +47,8 @@ class TracksPagingSource(
                     "search_tracks",
                     buildJsonObject {
                         put("search_text", query)
-                        put("limit", pageSize)
-                        put("offset", page * pageSize)
+                        put("limit", NETWORK_PAGE_SIZE + 1)
+                        put("offset", from)
                     }
                 )
 
@@ -46,10 +56,23 @@ class TracksPagingSource(
 
             val tracks = result.decodeList<TrackWithUsername>()
 
+            val uniqueTracks = tracks.distinctBy { it.id }
+
+            val hasNextPage = tracks.size > NETWORK_PAGE_SIZE
+
+            val finalList = if (hasNextPage) {
+                uniqueTracks.dropLast(1)
+            } else {
+                uniqueTracks
+            }
+
+            Log.d("PagingDebug", "page=$page size=${tracks.size} from=$from to=$to")
+
             LoadResult.Page(
-                data = tracks,
+                data = finalList,
                 prevKey = if (page == 0) null else page - 1,
-                nextKey = if (tracks.isEmpty()) null else page + 1
+                //nextKey = if (tracks.size < NETWORK_PAGE_SIZE) null else page + 1
+                nextKey = if (hasNextPage) page + 1 else null
             )
 
         } catch (e: Exception) {
@@ -60,6 +83,8 @@ class TracksPagingSource(
     }
 
     override fun getRefreshKey(state: PagingState<Int, TrackWithUsername>): Int? {
-        return state.anchorPosition
+        return state.anchorPosition?.let { position ->
+            position / NETWORK_PAGE_SIZE
+        }
     }
 }
